@@ -7,6 +7,8 @@ import { useMe, type Me } from "@/lib/me";
 import { EmptyState, Loading } from "@/components/portal";
 import { cn } from "@/lib/utils";
 import { APP_VERSION_LABEL } from "@/lib/version";
+import { GlobalTimer } from "@/components/global-timer";
+import { FocusMode } from "@/components/focus-mode";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -67,6 +69,7 @@ function Shell() {
     );
   if (!me) return <Loading />;
   const items = NAV.filter((n) => n.show(me));
+  const staff = me.isStaff || me.isExec;
 
   const nav = (
     <nav className="flex flex-col gap-1 uppercase">
@@ -116,6 +119,11 @@ function Shell() {
             <X className="h-5 w-5" />
           </button>
         </div>
+        {staff && (
+          <div className="mb-6 hidden md:block">
+            <GlobalTimer userId={me.id} />
+          </div>
+        )}
         {nav}
         <div className="absolute inset-x-4 bottom-4 border-t border-sidebar-border pt-4 text-sm">
           <div className="flex items-start justify-between gap-2">
@@ -157,10 +165,16 @@ function Shell() {
           <span className="text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">
             VenusX
           </span>
+          {staff && (
+            <div className="ml-auto">
+              <GlobalTimer userId={me.id} />
+            </div>
+          )}
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8">
           <Outlet />
         </main>
+        {staff && <FocusMode userId={me.id} />}
       </div>
     </div>
   );

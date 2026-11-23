@@ -725,6 +725,7 @@ export type Database = {
           description: string | null
           due_date: string | null
           due_time: string | null
+          estimated_minutes: number | null
           id: string
           member_type: string | null
           owner_id: string | null
@@ -750,6 +751,7 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           due_time?: string | null
+          estimated_minutes?: number | null
           id?: string
           member_type?: string | null
           owner_id?: string | null
@@ -775,6 +777,7 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           due_time?: string | null
+          estimated_minutes?: number | null
           id?: string
           member_type?: string | null
           owner_id?: string | null
@@ -1077,6 +1080,10 @@ export type Database = {
           _task_id: string
         }
         Returns: string
+      }
+      set_task_estimate: {
+        Args: { _minutes: number; _task_id: string }
+        Returns: undefined
       }
       sync_my_portal_notifications: { Args: never; Returns: number }
       task_agenda: { Args: { _date: string }; Returns: Json }

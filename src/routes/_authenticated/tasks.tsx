@@ -15,7 +15,9 @@ import {
   Pencil,
   ChevronUp,
   ChevronDown,
+  Timer,
 } from "lucide-react";
+import { startFocusSession } from "@/components/focus-store";
 import {
   DndContext,
   PointerSensor,
@@ -97,6 +99,51 @@ export const Route = createFileRoute("/_authenticated/tasks")({
   component: Tasks,
 });
 
+const DURATIONS = [15, 30, 45, 60];
+
+function DurationPicker({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {DURATIONS.map((m) => (
+        <Button key={m} type="button" size="sm" variant={value === m ? "default" : "outline"} onClick={() => onChange(value === m ? null : m)}>
+          {m} min
+        </Button>
+      ))}
+      <Input
+        type="number"
+        min={1}
+        max={600}
+        placeholder="Custom"
+        aria-label="Custom duration in minutes"
+        className="h-9 w-24"
+        value={value && !DURATIONS.includes(value) ? value : ""}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          onChange(e.target.value === "" ? null : n >= 1 && n <= 600 ? Math.round(n) : value);
+        }}
+      />
+    </div>
+  );
+}
+
+function FocusDurationDialog({ task, canSave, onClose, onStart }: { task: Execution; canSave: boolean; onClose: () => void; onStart: (m: number, save: boolean) => void }) {
+  const [m, setM] = useState<number | null>(30);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Estimated duration</DialogTitle>
+          <DialogDescription>How long do you want to focus on “{task.title}”?</DialogDescription>
+        </DialogHeader>
+        <DurationPicker value={m} onChange={setM} />
+        <Button className="mt-2 min-h-11" disabled={!m} onClick={() => m && onStart(m, canSave)}>
+          Start Focus
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Tasks() {
   const { data: me } = useMe();
   const qc = useQueryClient();
@@ -105,6 +152,7 @@ function Tasks() {
   const [view, setView] = useState("schedule");
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState("all");
+  const [focusAsk, setFocusAsk] = useState<Execution | null>(null);
   const [owner, setOwner] = useState("all");
   const [creator, setCreator] = useState("all");
   const [status, setStatus] = useState("all");
@@ -430,6 +478,19 @@ function Tasks() {
     setDropBlock(null);
     setDropBefore(null);
   };
+  const estimates = new Map((configurations.data ?? []).map((c) => [c.id, c.estimated_minutes]));
+  const beginFocus = (t: Execution, minutes: number) =>
+    me &&
+    startFocusSession(me.id, {
+      task: { id: t.id, task_id: t.task_id, title: t.title, priority: t.priority, scheduled_date: t.scheduled_date, projected: !!t.projected },
+      durationMs: minutes * 60_000,
+      clock: { startedAt: Date.now(), accumulatedMs: 0 },
+    });
+  const onFocus = (t: Execution) => {
+    const m = estimates.get(t.task_id);
+    if (m) beginFocus(t, m);
+    else setFocusAsk(t);
+  };
   const renderCard = (t: Execution) => {
     const allowed =
       !!me &&
@@ -495,6 +556,7 @@ function Tasks() {
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               {t.scheduled_date || "No date"} · {who(t.owner_id)}
+              {estimates.get(t.task_id) ? ` · ⏱ ${estimates.get(t.task_id)} min` : ""}
             </p>
             <div className="mt-1.5">
               {canMoveExecution(t, !!me?.isExec) && t.status === "pending" ? (
@@ -556,6 +618,11 @@ function Tasks() {
           )}
         </div>
         <div className="mt-2 flex flex-wrap justify-end gap-2">
+          {allowed && !["done", "skipped", "cancelled"].includes(t.status) && (
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onFocus(t)}>
+              <Timer className="h-4 w-4" /> Focus
+            </Button>
+          )}
           {me?.isExec && configurations.data?.some((c) => c.id === t.task_id) && (
             <Button
               variant="ghost"
@@ -912,6 +979,22 @@ function Tasks() {
           pending={action.isPending}
           onClose={() => setDetails(null)}
           onAction={(act, body) => action.mutate({ task: currentDetails, action: act, body })}
+        />
+      )}
+      {focusAsk && (
+        <FocusDurationDialog
+          task={focusAsk}
+          canSave={!!me?.isExec}
+          onClose={() => setFocusAsk(null)}
+          onStart={(m, save) => {
+            const t = focusAsk;
+            setFocusAsk(null);
+            if (save)
+              void supabase.rpc("set_task_estimate", { _task_id: t.task_id, _minutes: m }).then(() =>
+                qc.invalidateQueries({ queryKey: ["tasks", "configurations"] }),
+              );
+            beginFocus(t, m);
+          }}
         />
       )}
       {moving && (
@@ -1476,6 +1559,7 @@ function ConfigurationDialog({
 }) {
   const qc = useQueryClient();
   const [applyToday, setApplyToday] = useState(true);
+  const [estimate, setEstimate] = useState<number | null>(task?.estimated_minutes ?? null);
   const [memberType, setMemberType] = useState("all");
   const [f, setF] = useState({
     title: task?.title ?? "",
@@ -1492,11 +1576,16 @@ function ConfigurationDialog({
   });
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("save_task_configuration", {
+      const { data: savedId, error } = await supabase.rpc("save_task_configuration", {
         _task_id: task?.id ?? "00000000-0000-0000-0000-000000000000",
         _config: { ...f, apply_today: !!task && applyToday },
       });
       if (error) throw error;
+      const id = task?.id ?? savedId;
+      if (id && estimate !== (task?.estimated_minutes ?? null)) {
+        const { error: e2 } = await supabase.rpc("set_task_estimate", { _task_id: id, _minutes: estimate as number });
+        if (e2) throw e2;
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["tasks"] });
@@ -1616,6 +1705,10 @@ function ConfigurationDialog({
                 value={f.due_time}
                 onChange={(e) => field("due_time", e.target.value)}
               />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Estimated duration (optional)</Label>
+              <DurationPicker value={estimate} onChange={setEstimate} />
             </div>
             <div className="space-y-1">
               <Label>Recurrence</Label>
