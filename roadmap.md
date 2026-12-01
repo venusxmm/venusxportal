@@ -50,3 +50,9 @@
 - [x] Today's execution follows time edits; 12-hour display; configurable blocks
 - [ ] Creator-session browser check (no creator login available)
 - [ ] Decide on duplicate "Bloque #1 - Reddit" task (needs Executive choice)
+
+## Daily Logs & operations
+- [x] Daily Logs (my log, drafts, corrections, history, team view, working days, blockers) with permission tests and browser QA as test employee/executive.
+- [x] Overview "Today's log" card; creator Operations panel; Focus "Add to today's log".
+- [ ] Creator self-reports, shared Focus time, automatic Reddit/sales data, Grok log tools, log reminders, Finance creator trends: deferred.
+- [ ] Real creator browser session for Daily Logs: blocked (no creator test account); backend denial covered by SQL test.

@@ -33,3 +33,5 @@
 - Task edits update existing executions in place (one-time: same row, cleared date = null; recurring: future pending rows, dropped dates trashed); edits never cancel or reopen, and completion is allowed before the scheduled date. Why: deadlines mark due dates, not eligibility.
 
 - Daily Schedule block = execution.block_id when set, else computed from time; position = sort_order; moves never change due_time (place_task_execution RPC shared by UI and MCP). Why: users control order independent of hours.
+
+- Daily Logs: one row per user per Bogotá date in daily_logs, written only through save_daily_log (own completed task links, 7-day window, audited submit/correct); Executives read all, team list via daily_log_team; metrics are self-reported, task links verified, Focus time device-only and never counted as hours. Why: one reporting source without copying Tasks/Finance data.
