@@ -13,7 +13,7 @@ export default defineTool({
     const sb = supabaseForUser(ctx);
     const { data: task, error } = await sb
       .from("tasks")
-      .select("id, title, description, priority, due_date, due_time, owner_id, creator_id, recurrence, weekdays, recurrence_state, visible_to_creator, trashed_at")
+      .select("id, title, description, priority, due_date, due_time, owner_id, creator_id, recurrence, weekdays, recurrence_state, visible_to_creator, estimated_minutes, trashed_at")
       .eq("id", task_id)
       .is("trashed_at", null)
       .maybeSingle();

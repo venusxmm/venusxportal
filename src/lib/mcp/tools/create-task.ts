@@ -2,7 +2,7 @@ import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { agencyDate } from "@/lib/task-executions";
 import { ok, supabaseForUser } from "../supabase";
-import { saveConfig, taskFields } from "../tasks";
+import { saveConfig, setEstimate, taskFields } from "../tasks";
 
 export default defineTool({
   name: "create_task",
@@ -11,7 +11,8 @@ export default defineTool({
   inputSchema: { ...taskFields, title: z.string().min(1).max(200) },
   annotations: { readOnlyHint: false, destructiveHint: false },
   handler: async (a, ctx) => {
-    const id = await saveConfig(supabaseForUser(ctx), null, {
+    const sb = supabaseForUser(ctx);
+    const id = await saveConfig(sb, null, {
       title: a.title,
       description: a.description ?? "",
       owner_id: a.owner_id ?? "",
@@ -24,6 +25,7 @@ export default defineTool({
       recurrence_state: "enabled",
       visible_to_creator: a.visible_to_creator ?? false,
     });
+    if (id) await setEstimate(sb, id, a.estimated_minutes);
     return ok({ created: true, task_id: id });
   },
 });

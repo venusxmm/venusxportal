@@ -37,7 +37,14 @@ export const taskFields = {
   recurrence: z.enum(["once", "daily", "weekdays"]).optional(),
   weekdays: z.array(z.number().int().min(0).max(6)).optional().describe("0=Sun..6=Sat, for weekdays"),
   visible_to_creator: z.boolean().optional(),
+  estimated_minutes: z.number().int().min(1).max(600).nullable().optional().describe("Optional focus duration estimate; not a deadline or time"),
 };
+
+export async function setEstimate(sb: SupabaseClient, taskId: string, minutes: number | null | undefined) {
+  if (minutes === undefined) return;
+  const { error } = await sb.rpc("set_task_estimate", { _task_id: taskId, _minutes: minutes as number });
+  if (error) fail(error.message);
+}
 
 // Same call the Tasks screen makes; executive-only checks live in the database.
 export async function saveConfig(sb: SupabaseClient, taskId: string | null, config: Record<string, unknown>) {

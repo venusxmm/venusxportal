@@ -1,7 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { fail, ok, supabaseForUser } from "../supabase";
-import { saveConfig, taskFields } from "../tasks";
+import { saveConfig, setEstimate, taskFields } from "../tasks";
 
 export default defineTool({
   name: "update_task",
@@ -28,6 +28,7 @@ export default defineTool({
       recurrence_state: t.recurrence_state,
       visible_to_creator: pick(a.visible_to_creator, t.visible_to_creator),
     });
+    await setEstimate(sb, task_id, a.estimated_minutes);
     return ok({ updated: true, task_id });
   },
 });
