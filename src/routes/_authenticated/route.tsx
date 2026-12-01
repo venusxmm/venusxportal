@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 type NavItem = {
-  to: "/dashboard" | "/portal" | "/creators" | "/tasks" | "/finance" | "/team" | "/audit" | "";
+  to: "/dashboard" | "/portal" | "/creators" | "/tasks" | "/daily-logs" | "/finance" | "/team" | "/audit" | "";
   label: string;
   show: (m: Me) => boolean;
   soon?: boolean;
@@ -41,6 +41,7 @@ const NAV: NavItem[] = [
   { to: "/portal", label: "Mi Portal", show: (m) => m.isCreator },
   { to: "/creators", label: "Creators", show: (m) => m.isStaff },
   { to: "/tasks", label: "Tasks", show: (m) => !(m.isCreator && !m.isStaff) },
+  { to: "/daily-logs", label: "Daily Logs", show: (m) => m.isStaff },
   { to: "/finance", label: "Finance", show: (m) => m.isExec },
   { to: "/team", label: "Team & Access", show: (m) => m.isExec },
   { to: "/audit", label: "Audit Log", show: (m) => m.isExec },

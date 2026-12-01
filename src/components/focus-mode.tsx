@@ -33,7 +33,7 @@ export function FocusMode({ userId }: { userId: string }) {
     setBusy(false);
     if (error) return void toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["tasks"] });
-    toast.success("¡Tarea completada!");
+    toast.success("¡Tarea completada!", { action: { label: "Add to today's log", onClick: () => { window.location.assign("/daily-logs"); } } });
     set(null);
   };
   const ring = u === "calm" ? "var(--color-gold)" : "var(--color-destructive)";

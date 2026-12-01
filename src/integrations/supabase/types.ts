@@ -150,6 +150,107 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_log_tasks: {
+        Row: {
+          execution_id: string
+          log_id: string
+        }
+        Insert: {
+          execution_id: string
+          log_id: string
+        }
+        Update: {
+          execution_id?: string
+          log_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_log_tasks_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "task_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_log_tasks_log_id_fkey"
+            columns: ["log_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_logs: {
+        Row: {
+          accomplishments: string | null
+          area: Database["public"]["Enums"]["work_area"] | null
+          blocker_resolved_at: string | null
+          blocker_resolved_by: string | null
+          blockers: string | null
+          created_at: string
+          creator_id: string | null
+          edited_at: string | null
+          focus_seconds_device: number | null
+          id: string
+          log_date: string
+          metrics: Json
+          next_priorities: string | null
+          status: string
+          submitted_at: string | null
+          updated_at: string
+          user_id: string
+          work_completed: string | null
+        }
+        Insert: {
+          accomplishments?: string | null
+          area?: Database["public"]["Enums"]["work_area"] | null
+          blocker_resolved_at?: string | null
+          blocker_resolved_by?: string | null
+          blockers?: string | null
+          created_at?: string
+          creator_id?: string | null
+          edited_at?: string | null
+          focus_seconds_device?: number | null
+          id?: string
+          log_date: string
+          metrics?: Json
+          next_priorities?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+          user_id: string
+          work_completed?: string | null
+        }
+        Update: {
+          accomplishments?: string | null
+          area?: Database["public"]["Enums"]["work_area"] | null
+          blocker_resolved_at?: string | null
+          blocker_resolved_by?: string | null
+          blockers?: string | null
+          created_at?: string
+          creator_id?: string | null
+          edited_at?: string | null
+          focus_seconds_device?: number | null
+          id?: string
+          log_date?: string
+          metrics?: Json
+          next_priorities?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+          user_id?: string
+          work_completed?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_logs_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_sync_runs: {
         Row: {
           actor_id: string | null
@@ -928,6 +1029,24 @@ export type Database = {
         }
         Relationships: []
       }
+      work_schedules: {
+        Row: {
+          updated_at: string
+          user_id: string
+          weekdays: number[]
+        }
+        Insert: {
+          updated_at?: string
+          user_id: string
+          weekdays?: number[]
+        }
+        Update: {
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -982,6 +1101,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      daily_log_team: { Args: never; Returns: Json }
       delete_expense: { Args: { _id: string }; Returns: string }
       delete_transaction: { Args: { _id: string }; Returns: string }
       executives_exist: { Args: never; Returns: boolean }
@@ -1058,6 +1178,7 @@ export type Database = {
       remove_team_member: { Args: { _user_id: string }; Returns: boolean }
       reorder_task_executions: { Args: { _ids: string[] }; Returns: number }
       resolve_creator_link: { Args: never; Returns: string }
+      resolve_daily_log_blocker: { Args: { _id: string }; Returns: undefined }
       restore_task_executions: {
         Args: { _confirm_count: number; _ids: string[] }
         Returns: number
@@ -1067,6 +1188,15 @@ export type Database = {
       revoke_team_member_access: {
         Args: { _user_id: string }
         Returns: boolean
+      }
+      save_daily_log: {
+        Args: {
+          _date: string
+          _execution_ids: string[]
+          _fields: Json
+          _submit: boolean
+        }
+        Returns: string
       }
       save_task_configuration: {
         Args: { _config: Json; _task_id: string }

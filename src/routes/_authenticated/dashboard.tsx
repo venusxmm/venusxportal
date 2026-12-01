@@ -13,6 +13,7 @@ import {
   type Execution,
 } from "@/lib/task-executions";
 import { Button } from "@/components/ui/button";
+import { logStatus } from "@/lib/daily-logs";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -175,6 +176,8 @@ function StaffOverview() {
         <Stat label="Critical open" value={critical.length} />
       </div>
 
+      <TodayLogCard />
+
       {me?.isExec && (
         <section className="mt-8">
           <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">
@@ -238,4 +241,63 @@ function StaffOverview() {
       </section>
     </div>
   );
+}
+
+function TodayLogCard() {
+  const { data: me } = useMe();
+  const today = agencyDate();
+  const logs = useQuery({
+    enabled: !!me,
+    queryKey: ["daily_logs", "overview", today, me?.id],
+    queryFn: async () => {
+      let q = supabase.from("daily_logs").select("id,user_id,status,blockers,blocker_resolved_at,log_date");
+      q = me!.isExec ? q.gte("log_date", recentStart(today)) : q.eq("user_id", me!.id).eq("log_date", today);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    },
+  });
+  const team = useQuery({
+    enabled: !!me?.isExec,
+    queryKey: ["daily_logs", "team-members"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("daily_log_team");
+      if (error) throw error;
+      return data as unknown as { user_id: string; weekdays: number[] }[];
+    },
+  });
+  if (!me) return null;
+  const mine = logs.data?.find((l) => l.user_id === me.id && l.log_date === today);
+  const label = mine?.status === "submitted" ? "Submitted" : mine ? "Draft" : "Missing";
+  const todays = (logs.data ?? []).filter((l) => l.log_date === today);
+  const expected = (team.data ?? []).filter((m) => logStatus(null, m.weekdays, today) !== "not_expected");
+  const submitted = expected.filter((m) => todays.some((l) => l.user_id === m.user_id && l.status === "submitted"));
+  const blockers = (logs.data ?? []).filter((l) => l.blockers && !l.blocker_resolved_at).length;
+  return (
+    <section className="mt-8 flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4">
+      <div className="flex-1">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">Today's log</p>
+        <p className={`mt-1 text-lg font-semibold ${label === "Submitted" ? "text-success" : label === "Draft" ? "text-gold" : "text-destructive"}`}>{label}</p>
+      </div>
+      {me.isExec && (
+        <>
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Team submitted</p>
+            <p className="mt-1 text-lg font-semibold">{submitted.length} / {expected.length}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Open blockers · 14d</p>
+            <p className={`mt-1 text-lg font-semibold ${blockers ? "text-destructive" : ""}`}>{blockers}</p>
+          </div>
+        </>
+      )}
+      <Button asChild>
+        <Link to="/daily-logs">{label === "Submitted" ? "Review log" : "Write today's log"}</Link>
+      </Button>
+    </section>
+  );
+}
+
+function recentStart(today: string) {
+  return new Date(new Date(today + "T12:00:00Z").getTime() - 13 * 86_400_000).toISOString().slice(0, 10);
 }

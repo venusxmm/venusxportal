@@ -14,7 +14,7 @@ import {
   useMe,
   type WorkArea,
 } from "@/lib/me";
-import { EmptyState, ErrorNote, Loading, PageHeader, Pill, isOverdue } from "@/components/portal";
+import { EmptyState, ErrorNote, Loading, PageHeader, Pill, Stat, isOverdue } from "@/components/portal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -340,6 +340,8 @@ function CreatorPage() {
         <Assignments creatorId={id} canEdit={canEdit} />
       </div>
 
+      <CreatorOps creatorId={id} tasks={tasks.data ?? []} />
+
       <h2 className="mb-3 mt-8 text-sm uppercase tracking-widest text-muted-foreground">
         Tasks & roadmap
       </h2>
@@ -485,5 +487,59 @@ function Assignments({ creatorId, canEdit }: { creatorId: string; canEdit: boole
         </div>
       )}
     </div>
+  );
+}
+
+function CreatorOps({
+  creatorId,
+  tasks,
+}: {
+  creatorId: string;
+  tasks: { id: string; title: string; status: string; due_date: string | null }[];
+}) {
+  const log = useQuery({
+    queryKey: ["daily_logs", "creator", creatorId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("daily_logs")
+        .select("log_date,work_completed,blockers,blocker_resolved_at,status")
+        .eq("creator_id", creatorId)
+        .eq("status", "submitted")
+        .order("log_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
+  const open = tasks.filter((t) => t.status !== "done");
+  const overdue = open.filter((t) => t.due_date && t.due_date < today);
+  const blocked = open.filter((t) => t.status === "blocked");
+  const next = open.filter((t) => t.due_date && t.due_date >= today).sort((a, b) => a.due_date!.localeCompare(b.due_date!))[0];
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">Operations</h2>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Open tasks" value={open.length} />
+        <Stat label="Overdue" value={overdue.length} />
+        <Stat label="Blocked" value={blocked.length} />
+        <Stat label="Next due" value={next ? next.due_date : "—"} hint={next?.title} />
+      </div>
+      <div className="mt-3 rounded-lg border p-3 text-sm">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">Latest Daily Log mention</p>
+        {log.data ? (
+          <p className="mt-1">
+            <span className="text-muted-foreground">{log.data.log_date} · </span>
+            {log.data.work_completed ?? "—"}
+            {log.data.blockers && !log.data.blocker_resolved_at && (
+              <span className="block text-destructive">Blocker: {log.data.blockers}</span>
+            )}
+          </p>
+        ) : (
+          <p className="mt-1 text-muted-foreground">No submitted logs mention this creator yet.</p>
+        )}
+      </div>
+    </section>
   );
 }
