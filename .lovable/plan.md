@@ -16,7 +16,7 @@
 
 ## 3. Changes (P0)
 1. One migration: a read-only function `creator_portal_finance()` for the signed-in creator's own linked profile. It returns totals per currency (earned share, paid, outstanding) and recent payments (date, amount, currency, method, reference). It never returns notes, agency share or other creators' data. It is the creator's only finance source, and the portal stops reading raw rows.
-   - What counts toward earnings follows the open question (all revenue, or shared revenue only).
+   - Earnings count all of the creator's active revenue (Venuz and manual), whether or not each row is marked shared. Payments shown are her active payouts. Raw rows stay hidden.
 2. Finance "Record creator payment" (reuses the payout form and RPC):
    - Shows the selected creator's outstanding balance per currency, from `summarize`, all time.
    - Fields: creator, amount, currency, payment date, method (stored in category, e.g. Bank transfer/Wise/Cash), reference (external_ref, unique), notes (description, internal).
