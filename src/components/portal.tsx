@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -59,16 +60,18 @@ export function Stat({
 }
 
 export function Loading() {
-  return <div className="py-16 text-center text-sm text-muted-foreground">Loading…</div>;
+  const { t: tr } = useI18n();
+  return <div className="py-16 text-center text-sm text-muted-foreground">{tr("Loading…")}</div>;
 }
 
 export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void }) {
+  const { t: tr } = useI18n();
   return (
     <div className="rounded-lg border border-destructive/40 p-4 text-sm">
       <p className="text-destructive">{(error as Error)?.message ?? "Something went wrong."}</p>
       {retry && (
         <button onClick={retry} className="mt-2 underline">
-          Retry
+          {tr("Retry")}
         </button>
       )}
     </div>

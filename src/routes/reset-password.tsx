@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function ResetPassword() {
+  const { t: tr } = useI18n();
   const [ready, setReady] = useState(false);
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -51,14 +53,14 @@ function ResetPassword() {
     e.preventDefault();
     if (!ready) return;
     if (pw !== pw2) {
-      toast.error("Passwords don't match");
+      toast.error(tr("Passwords don't match"));
       return;
     }
     setBusy(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: pw });
       if (error) throw error;
-      toast.success("Password updated");
+      toast.success(tr("Password updated"));
       const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
       if (signOutError) throw signOutError;
       window.location.replace("/auth?setup=1");
@@ -72,17 +74,16 @@ function ResetPassword() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-lg border bg-card p-6">
-        <h1 className="mb-4 text-xl font-semibold">Choose a new password</h1>
+        <h1 className="mb-4 text-xl font-semibold">{tr("Choose a new password")}</h1>
         {notice && <p className="mb-4 text-sm text-muted-foreground">{notice}</p>}
         {!ready ? (
           <p className="text-sm text-muted-foreground">
-            Open this page from the reset link in your email. If the link expired, request a new one
-            from the sign-in page.
+            {tr("Open this page from the reset link in your email. If the link expired, request a new one from the sign-in page.")}
           </p>
         ) : (
           <form onSubmit={submit} className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="pw">New password</Label>
+              <Label htmlFor="pw">{tr("New password")}</Label>
               <Input
                 id="pw"
                 type="password"
@@ -93,7 +94,7 @@ function ResetPassword() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="pw2">Confirm password</Label>
+              <Label htmlFor="pw2">{tr("Confirm password")}</Label>
               <Input
                 id="pw2"
                 type="password"
@@ -104,7 +105,7 @@ function ResetPassword() {
               />
             </div>
             <Button className="w-full" disabled={busy}>
-              {busy ? "Saving…" : "Update password"}
+              {busy ? tr("Saving…") : tr("Update password")}
             </Button>
           </form>
         )}

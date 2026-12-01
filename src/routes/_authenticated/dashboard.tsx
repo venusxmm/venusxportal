@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
+  const { t: tr } = useI18n();
   const { data: me } = useMe();
   if (!me) return <Loading />;
   if (me.roles.length === 0) return <Setup />;
@@ -40,25 +42,27 @@ function Dashboard() {
   if (!me.isStaff && me.roles.includes("partner"))
     return (
       <EmptyState
-        title="Partner workspace is not available yet"
-        body="Partner access is reserved. Ask an Executive if you believe you received this role by mistake."
+        title={tr("Partner workspace is not available yet")}
+        body={tr("Partner access is reserved. Ask an Executive if you believe you received this role by mistake.")}
       />
     );
   return <StaffOverview />;
 }
 
 function CreatorRedirect() {
+  const { t: tr } = useI18n();
   return (
     <div>
-      <PageHeader title="Welcome" subtitle="Your personal space lives in My Portal." />
+      <PageHeader title={tr("Welcome")} subtitle={tr("Your personal space lives in My Portal.")} />
       <Link to="/portal">
-        <Button>Open My Portal</Button>
+        <Button>{tr("Open My Portal")}</Button>
       </Link>
     </div>
   );
 }
 
 function Setup() {
+  const { t: tr } = useI18n();
   const qc = useQueryClient();
   const exists = useQuery({
     queryKey: ["executives_exist"],
@@ -68,10 +72,10 @@ function Setup() {
     mutationFn: async () => {
       const { data, error } = await supabase.rpc("claim_first_executive");
       if (error) throw error;
-      if (!data) throw new Error("An executive already exists.");
+      if (!data) throw new Error(tr("An executive already exists."));
     },
     onSuccess: () => {
-      toast.success("You are now the first executive.");
+      toast.success(tr("You are now the first executive."));
       qc.invalidateQueries();
     },
     onError: (e) => toast.error((e as Error).message),
@@ -81,18 +85,18 @@ function Setup() {
     <div className="mx-auto max-w-lg py-16">
       {exists.data === false ? (
         <EmptyState
-          title="First-run setup"
-          body="No executive account exists yet. Claim the first executive seat for this account; you can then invite the second executive from Team & Access."
+          title={tr("First-run setup")}
+          body={tr("No executive account exists yet. Claim the first executive seat for this account; you can then invite the second executive from Team & Access.")}
           action={
             <Button onClick={() => claim.mutate()} disabled={claim.isPending}>
-              Become first executive
+              {tr("Become first executive")}
             </Button>
           }
         />
       ) : (
         <EmptyState
-          title="Waiting for access"
-          body="Your account exists, but an executive still needs to assign you a role. Ask Ángel or Daniela to grant access in Team & Access."
+          title={tr("Waiting for access")}
+          body={tr("Your account exists, but an executive still needs to assign you a role. Ask Ángel or Daniela to grant access in Team & Access.")}
         />
       )}
     </div>
@@ -100,6 +104,7 @@ function Setup() {
 }
 
 function StaffOverview() {
+  const { t: tr } = useI18n();
   const { data: me } = useMe();
   // Same source as the Tasks Daily Schedule/Overdue views: permission-scoped executions,
   // trashed/purged excluded server-side. Key under "tasks" so task mutations refresh it.
@@ -161,19 +166,19 @@ function StaffOverview() {
     <div>
       <PageHeader
         title={`Good to see you${me?.name ? ", " + me.name.split(" ")[0] : ""}`}
-        subtitle="Live view from your agency records."
+        subtitle={tr("Live view from your agency records.")}
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat
-          label="Active creators"
+          label={tr("Active creators")}
           value={creators.data?.filter((c) => c.status === "active").length ?? "—"}
         />
         <Stat
-          label="Onboarding"
+          label={tr("Onboarding")}
           value={creators.data?.filter((c) => c.status === "onboarding").length ?? "—"}
         />
-        <Stat label="Overdue tasks" value={overdue.length} />
-        <Stat label="Critical open" value={critical.length} />
+        <Stat label={tr("Overdue tasks")} value={overdue.length} />
+        <Stat label={tr("Critical open")} value={critical.length} />
       </div>
 
       <TodayLogCard />
@@ -181,25 +186,25 @@ function StaffOverview() {
       {me?.isExec && (
         <section className="mt-8">
           <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">
-            This month
+            {tr("This month")}
           </h2>
           {fin.length === 0 ? (
             <EmptyState
-              title="No financial records this month"
-              body="Add revenue and expenses in Finance to see results here."
+              title={tr("No financial records this month")}
+              body={tr("Add revenue and expenses in Finance to see results here.")}
             />
           ) : (
             fin.map((s) => (
               <div key={s.currency} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <Stat label={`Revenue · ${s.currency}`} value={money(s.revenue, s.currency)} />
                 <Stat
-                  label="Expenses"
+                  label={tr("Expenses")}
                   value={money(s.expenses, s.currency)}
                   hint={`${money(s.deductibleExpenses, s.currency)} deducted from agency cut`}
                 />
-                <Stat label="Agency share" value={money(s.agencyRevenue, s.currency)} />
+                <Stat label={tr("Agency share")} value={money(s.agencyRevenue, s.currency)} />
                 <Stat
-                  label="Net profit"
+                  label={tr("Net profit")}
                   value={<span className="text-gold">{money(s.netProfit, s.currency)}</span>}
                   hint={s.margin == null ? undefined : `${(s.margin * 100).toFixed(1)}% margin`}
                 />
@@ -211,12 +216,12 @@ function StaffOverview() {
 
       <section className="mt-8">
         <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">
-          {me?.isExec ? "Open priorities" : "My assignments"}
+          {me?.isExec ? tr("Open priorities") : tr("My assignments")}
         </h2>
         {tasks.isLoading ? (
           <Loading />
         ) : list.length === 0 ? (
-          <EmptyState title="Nothing open" body="Create tasks in the Tasks area." />
+          <EmptyState title={tr("Nothing open")} body={tr("Create tasks in the Tasks area.")} />
         ) : (
           <div className="divide-y rounded-lg border bg-card">
             {list.slice(0, 10).map((t) => (
@@ -244,6 +249,7 @@ function StaffOverview() {
 }
 
 function TodayLogCard() {
+  const { t: tr } = useI18n();
   const { data: me } = useMe();
   const today = agencyDate();
   const logs = useQuery({
@@ -276,23 +282,23 @@ function TodayLogCard() {
   return (
     <section className="mt-8 flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4">
       <div className="flex-1">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">Today's log</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">{tr("Today's log")}</p>
         <p className={`mt-1 text-lg font-semibold ${label === "Submitted" ? "text-success" : label === "Draft" ? "text-gold" : "text-destructive"}`}>{label}</p>
       </div>
       {me.isExec && (
         <>
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Team submitted</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">{tr("Team submitted")}</p>
             <p className="mt-1 text-lg font-semibold">{submitted.length} / {expected.length}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Open blockers · 14d</p>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">{tr("Open blockers · 14d")}</p>
             <p className={`mt-1 text-lg font-semibold ${blockers ? "text-destructive" : ""}`}>{blockers}</p>
           </div>
         </>
       )}
       <Button asChild>
-        <Link to="/daily-logs">{label === "Submitted" ? "Review log" : "Write today's log"}</Link>
+        <Link to="/daily-logs">{label === "Submitted" ? tr("Review log") : tr("Write today's log")}</Link>
       </Button>
     </section>
   );

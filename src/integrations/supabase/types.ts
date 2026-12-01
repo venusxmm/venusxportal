@@ -488,6 +488,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          locale: string | null
           membership_removed_at: string | null
           nickname: string | null
           title: string | null
@@ -502,6 +503,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          locale?: string | null
           membership_removed_at?: string | null
           nickname?: string | null
           title?: string | null
@@ -516,6 +518,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          locale?: string | null
           membership_removed_at?: string | null
           nickname?: string | null
           title?: string | null
@@ -1115,6 +1118,7 @@ export type Database = {
       delete_transaction: { Args: { _id: string }; Returns: string }
       executives_exist: { Args: never; Returns: boolean }
       get_invitation_status: { Args: { _token_hash: string }; Returns: Json }
+      get_my_locale: { Args: never; Returns: string }
       has_area: {
         Args: { _area: Database["public"]["Enums"]["work_area"] }
         Returns: boolean
@@ -1220,6 +1224,7 @@ export type Database = {
         }
         Returns: string
       }
+      set_my_locale: { Args: { _locale: string }; Returns: undefined }
       set_task_estimate: {
         Args: { _minutes: number; _task_id: string }
         Returns: undefined

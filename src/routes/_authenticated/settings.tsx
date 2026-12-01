@@ -1,3 +1,4 @@
+import { LanguageSwitcher, useI18n } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 function SettingsPage() {
+  const { t: tr } = useI18n();
   const qc = useQueryClient();
   const profile = useQuery({
     queryKey: ["profile", "self"],
@@ -51,10 +53,10 @@ function SettingsPage() {
   const uploadPhoto = useMutation({
     mutationFn: async (file: File) => {
       const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-      if (!allowed.includes(file.type)) throw new Error("Choose a JPG, PNG, WEBP, or GIF image.");
-      if (file.size > 5 * 1024 * 1024) throw new Error("Profile images must be 5 MB or smaller.");
+      if (!allowed.includes(file.type)) throw new Error(tr("Choose a JPG, PNG, WEBP, or GIF image."));
+      if (file.size > 5 * 1024 * 1024) throw new Error(tr("Profile images must be 5 MB or smaller."));
       const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error("You are signed out.");
+      if (!user.user) throw new Error(tr("You are signed out."));
       const extension = file.type.split("/")[1] === "jpeg" ? "jpg" : file.type.split("/")[1];
       const path = `${user.user.id}/avatar.${extension}`;
       const { error: uploadError } = await supabase.storage
@@ -71,7 +73,7 @@ function SettingsPage() {
     },
     onSuccess: (avatarUrl) => {
       setForm({ ...values, avatar_url: avatarUrl });
-      toast.success("Profile photo uploaded");
+      toast.success(tr("Profile photo uploaded"));
       qc.invalidateQueries({ queryKey: ["profile", "self"] });
     },
     onError: (error) => toast.error((error as Error).message),
@@ -80,7 +82,7 @@ function SettingsPage() {
     mutationFn: async () => {
       if (!form) return;
       const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error("You are signed out.");
+      if (!user.user) throw new Error(tr("You are signed out."));
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -93,7 +95,7 @@ function SettingsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Profile updated");
+      toast.success(tr("Profile updated"));
       qc.invalidateQueries({ queryKey: ["profile", "self"] });
       qc.invalidateQueries({ queryKey: ["me"] });
     },
@@ -110,15 +112,15 @@ function SettingsPage() {
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <header className="space-y-2">
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          Settings
+          {tr("Settings")}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Account & app preferences</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{tr("Account & app preferences")}</h1>
       </header>
 
       <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Your profile</h2>
+        <h2 className="text-lg font-medium">{tr("Your profile")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Only your profile details can be changed here. Roles and access remain managed separately.
+          {tr("Only your profile details can be changed here. Roles and access remain managed separately.")}
         </p>
         <form
           className="mt-5 space-y-4"
@@ -131,7 +133,7 @@ function SettingsPage() {
             {values.avatar_url ? (
               <img
                 src={values.avatar_url}
-                alt="Profile"
+                alt={tr("Profile")}
                 className="h-20 w-20 rounded-full object-cover"
               />
             ) : (
@@ -140,7 +142,7 @@ function SettingsPage() {
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="profile-photo">Profile photo</Label>
+              <Label htmlFor="profile-photo">{tr("Profile photo")}</Label>
               <Input
                 id="profile-photo"
                 type="file"
@@ -153,13 +155,13 @@ function SettingsPage() {
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                {uploadPhoto.isPending ? "Uploading…" : "JPG, PNG, WEBP, or GIF · 5 MB maximum"}
+                {uploadPhoto.isPending ? tr("Uploading…") : tr("JPG, PNG, WEBP, or GIF · 5 MB maximum")}
               </p>
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Full name</Label>
+              <Label>{tr("Full name")}</Label>
               <Input
                 value={values.full_name}
                 onChange={(e) => setForm({ ...values, full_name: e.target.value })}
@@ -167,7 +169,7 @@ function SettingsPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label>Nickname</Label>
+              <Label>{tr("Nickname")}</Label>
               <Input
                 value={values.nickname}
                 onChange={(e) => setForm({ ...values, nickname: e.target.value })}
@@ -176,21 +178,33 @@ function SettingsPage() {
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Description</Label>
+            <Label>{tr("Description")}</Label>
             <Textarea
               value={values.description}
               onChange={(e) => setForm({ ...values, description: e.target.value })}
               maxLength={1000}
             />
           </div>
-          <Button disabled={save.isPending}>Save profile</Button>
+          <Button disabled={save.isPending}>{tr("Save profile")}</Button>
         </form>
+      </section>
+
+      <section className="rounded-xl border bg-card p-6 shadow-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+          <div className="min-w-0">
+            <h2 className="text-lg font-medium">{tr("Language")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {tr("Choose English or Español. Your choice is saved to your account. Figures, dates and Bogotá time stay the same.")}
+            </p>
+          </div>
+          <LanguageSwitcher className="shrink-0 text-sm" />
+        </div>
       </section>
 
       <section className="rounded-xl border bg-card p-6 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">Application version</p>
+            <p className="text-sm text-muted-foreground">{tr("Application version")}</p>
             <p className="mt-2 text-2xl font-semibold">{APP_VERSION_LABEL}</p>
           </div>
           <div className="rounded-full border bg-muted/60 p-2 text-gold">
@@ -198,8 +212,7 @@ function SettingsPage() {
           </div>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
-          Official releases should update this version only when a production tag is published.
-          Local previews stay development-only and should not masquerade as a new official release.
+          {tr("Official releases should update this version only when a production tag is published. Local previews stay development-only and should not masquerade as a new official release.")}
         </p>
       </section>
 
@@ -209,9 +222,9 @@ function SettingsPage() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-medium">Security & access</h2>
+            <h2 className="text-lg font-medium">{tr("Security & access")}</h2>
             <p className="text-sm text-muted-foreground">
-              Authentication stays managed by Supabase and the server-side access rules.
+              {tr("Authentication stays managed by Supabase and the server-side access rules.")}
             </p>
           </div>
         </div>

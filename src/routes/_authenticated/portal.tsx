@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/portal")({
 });
 
 function Portal() {
+  const { t: tr, locale } = useI18n();
   const { data: me } = useMe();
   const qc = useQueryClient();
   const cid = me?.creatorId;
@@ -143,8 +145,8 @@ function Portal() {
   if (!cid)
     return (
       <EmptyState
-        title="No hay un perfil de creadora vinculado"
-        body="Si aceptaste una invitación, confirma que tu correo esté verificado y coincida con tu perfil. Si no, pide a la agencia que revise tu invitación."
+        title={tr("No linked creator profile")}
+        body={tr("If you accepted an invitation, make sure your email is verified and matches your profile. Otherwise, ask the agency to review your invitation.")}
       />
     );
   const today = agencyDate();
@@ -159,13 +161,13 @@ function Portal() {
   const pct = ts.length ? Math.round((completed.length / ts.length) * 100) : 0;
   const s = summarize(fin.data ?? []);
   const statusEs = (t: Execution) =>
-    ({ Completed: "Completada", Skipped: "Omitida", Overdue: "Vencida", Pending: "Pendiente" })[
+    tr(({ Completed: "Completed", Skipped: "Skipped", Overdue: "Overdue", Pending: "Pending" } as Record<string, string>)[
       portalStatus(t)
-    ] ?? portalStatus(t);
+    ] ?? portalStatus(t));
   const card = (t: Execution & { recurrence?: string; weekdays?: number[] }) => {
     const late = executionOverdue(t);
     const done = t.status === "done";
-    const dl = t.scheduled_date ? deadlineLabel(t.scheduled_date, today) : null;
+    const dl = t.scheduled_date ? deadlineLabel(t.scheduled_date, today, locale) : null;
     const dot = done
       ? "bg-muted-foreground"
       : dl?.tone === "late" || late
@@ -184,8 +186,8 @@ function Portal() {
           : "text-foreground";
     const rec = t.recurring
       ? recurrenceLabel(t.recurrence ?? "daily", t.weekdays ?? [])
-          .replace(/Every day|Daily/i, "Todos los días")
-          .replace(/Weekdays/i, "Días seleccionados")
+          .replace(/Every day|Daily/i, tr("Every day"))
+          .replace(/Weekdays/i, tr("Selected days"))
       : "";
     return (
       <div
@@ -208,15 +210,15 @@ function Portal() {
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            {t.due_time ? formatTime12(t.due_time) : "Sin hora"}
+            {t.due_time ? formatTime12(t.due_time) : tr("No time")}
             {rec ? ` · ${rec}` : ""}
             {" · "}
             <span className={late && !done ? "text-destructive" : "text-gold"}>{statusEs(t)}</span>
           </p>
           <details>
-            <summary className="cursor-pointer text-xs text-gold">Ver detalles</summary>
+            <summary className="cursor-pointer text-xs text-gold">{tr("View details")}</summary>
             <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-              {t.description || "Sin descripción"}
+              {t.description || tr("No description")}
             </p>
           </details>
         </div>
@@ -234,7 +236,7 @@ function Portal() {
             })
           }
         >
-          {done ? "Deshacer" : t.status === "skipped" ? "Omitida" : "Completar"}
+          {done ? tr("Undo") : t.status === "skipped" ? tr("Skipped") : tr("Complete")}
         </Button>
       </div>
     );
@@ -243,61 +245,61 @@ function Portal() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        title={`Hola, ${profile.data?.stage_name ?? ""}`}
-        subtitle="Tus próximos pasos con VenusX."
+        title={`${tr("Hi")}, ${profile.data?.stage_name ?? ""}`}
+        subtitle={tr("Your next steps with VenusX.")}
         actions={<NotificationsBell userId={me.id} />}
       />
       <div className="rounded-lg border bg-card p-5">
         <div className="flex items-center justify-between text-sm">
-          <span>Progreso</span>
+          <span>{tr("Progress")}</span>
           <span className="text-gold">{pct}%</span>
         </div>
         <Progress value={pct} className="mt-2" />
         {profile.data?.status && (
           <p className="mt-3 text-xs text-muted-foreground">
-            Etapa:{" "}
+            {tr("Stage")}:{" "}
             <span>
-              {({ lead: "Prospecto", onboarding: "Incorporación", active: "Activa", paused: "En pausa", offboarded: "Finalizada" } as Record<string, string>)[profile.data.status] ?? profile.data.status}
+              {tr(({ lead: "Lead", onboarding: "Onboarding", active: "Active", paused: "Paused", offboarded: "Offboarded" } as Record<string, string>)[profile.data.status] ?? profile.data.status)}
             </span>
           </p>
         )}
       </div>
 
       <h2 className="mb-3 mt-8 text-sm uppercase tracking-widest text-muted-foreground">
-        Mis tareas
+        {tr("My tasks")}
       </h2>
       {tasks.isLoading ? (
         <Loading />
       ) : pending.length === 0 ? (
-        <EmptyState title="¡Estás al día!" />
+        <EmptyState title={tr("You're all caught up!")} />
       ) : (
         <div className="space-y-2">{pending.map(card)}</div>
       )}
       {completed.length > 0 && (
         <details className="mt-4">
           <summary className="cursor-pointer text-sm text-muted-foreground">
-            Completadas ({completed.length})
+            {tr("Completed")} ({completed.length})
           </summary>
           <div className="mt-2 space-y-2">{completed.map(card)}</div>
         </details>
       )}
 
       <h2 className="mb-3 mt-8 text-sm uppercase tracking-widest text-muted-foreground">
-        Mis ganancias
+        {tr("My earnings")}
       </h2>
       {s.length === 0 ? (
         <EmptyState
-          title="Aún no hay información"
-          body="La agencia compartirá aquí tus resúmenes financieros."
+          title={tr("No information yet")}
+          body={tr("The agency will share your financial summaries here.")}
         />
       ) : (
         s.map((x) => (
           <div key={x.currency} className="grid grid-cols-2 gap-3">
             <Stat
-              label={`Tu parte · ${x.currency}`}
+              label={`${tr("Your share")} · ${x.currency}`}
               value={<span className="text-gold">{money(x.creatorRevenue, x.currency)}</span>}
             />
-            <Stat label="Pagos" value={money(x.payouts, x.currency)} />
+            <Stat label={tr("Payouts")} value={money(x.payouts, x.currency)} />
           </div>
         ))
       )}

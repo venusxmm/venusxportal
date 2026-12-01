@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const { t: tr } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [invite, setInvite] = useState<string | null>(null);
@@ -166,7 +168,7 @@ function AuthPage() {
         inviteStatus?.status === "pending" &&
         normalizedEmail !== inviteStatus.email.trim().toLowerCase()
       ) {
-        throw new Error("Use the email address this invitation was sent to.");
+        throw new Error(tr("Use the email address this invitation was sent to."));
       }
 
       if (mode === "forgot") {
@@ -188,7 +190,7 @@ function AuthPage() {
         await queryClient.invalidateQueries({ queryKey: ["me"] });
         navigate({ to: route, replace: true });
       } else {
-        if (password !== passwordConfirmation) throw new Error("Passwords do not match.");
+        if (password !== passwordConfirmation) throw new Error(tr("Passwords do not match."));
         const freshStatus = invite ? await getInvitationStatus(invite) : null;
         if (invite && (freshStatus?.status !== "pending" || freshStatus.account_state !== "new")) {
           if (freshStatus) {
@@ -255,7 +257,7 @@ function AuthPage() {
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
         <div className="w-full max-w-sm rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
-          Restoring your session…
+          {tr("Restoring your session…")}
         </div>
       </main>
     );
@@ -265,7 +267,7 @@ function AuthPage() {
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center">
-          <img src="/venusx-logo.jpeg" alt="VenusX" className="h-20 w-20 rounded-full" />
+          <img src="/venusx-logo.jpeg" alt={tr("VenusX")} className="h-20 w-20 rounded-full" />
           <h1 className="mt-4 text-2xl font-semibold">
             {mode === "in"
               ? "Welcome back"
@@ -288,13 +290,13 @@ function AuthPage() {
             disabled={busy || !email}
             onClick={resendInvitationConfirmation}
           >
-            Resend confirmation email
+            {tr("Resend confirmation email")}
           </Button>
         )}
         {sent ? (
           <div className="space-y-4 rounded-lg border bg-card p-6 text-center text-sm">
             <p>
-              Check <b>{email}</b> for the link to{" "}
+              {tr("Check")} <b>{email}</b> for the link to{" "}
               {mode === "forgot"
                 ? "choose a new password."
                 : invite
@@ -309,7 +311,7 @@ function AuthPage() {
                 setMode("in");
               }}
             >
-              Back to sign in
+              {tr("Back to sign in")}
             </Button>
           </div>
         ) : (
@@ -317,7 +319,7 @@ function AuthPage() {
             <form onSubmit={submit} className="space-y-3">
               {mode === "up" && (
                 <div className="space-y-1">
-                  <Label htmlFor="name">Full name</Label>
+                  <Label htmlFor="name">{tr("Full name")}</Label>
                   <Input
                     id="name"
                     required
@@ -327,7 +329,7 @@ function AuthPage() {
                 </div>
               )}
               <div className="space-y-1">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{tr("Email")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -340,7 +342,7 @@ function AuthPage() {
               {mode !== "forgot" && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="pw">Password</Label>
+                    <Label htmlFor="pw">{tr("Password")}</Label>
                     {mode === "in" && (
                       <Button
                         variant="link"
@@ -348,7 +350,7 @@ function AuthPage() {
                         className="text-xs text-muted-foreground hover:text-gold"
                         onClick={() => setMode("forgot")}
                       >
-                        Forgot password?
+                        {tr("Forgot password?")}
                       </Button>
                     )}
                   </div>
@@ -365,7 +367,7 @@ function AuthPage() {
               )}
               {mode === "up" && (
                 <div className="space-y-1">
-                  <Label htmlFor="pw-confirm">Confirm password</Label>
+                  <Label htmlFor="pw-confirm">{tr("Confirm password")}</Label>
                   <Input
                     id="pw-confirm"
                     type="password"

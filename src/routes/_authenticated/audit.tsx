@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authenticated/audit")({
 });
 
 function Audit() {
+  const { t: tr } = useI18n();
   const q = useQuery({
     queryKey: ["audit"],
     queryFn: async () => {
@@ -43,11 +45,11 @@ function Audit() {
   return (
     <div>
       <PageHeader
-        title="Audit Log"
-        subtitle="Financial changes, access changes, creator changes and automation runs."
+        title={tr("Audit Log")}
+        subtitle={tr("Financial changes, access changes, creator changes and automation runs.")}
       />
       {q.data!.ev.length === 0 ? (
-        <EmptyState title="No events yet" />
+        <EmptyState title={tr("No events yet")} />
       ) : (
         <div className="divide-y rounded-lg border bg-card text-sm">
           {q.data!.ev.map((e) => (

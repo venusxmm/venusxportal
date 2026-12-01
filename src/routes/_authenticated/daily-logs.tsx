@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -60,21 +61,22 @@ function LogStatusPill({ s }: { s: LogStatus }) {
 const selectCls = "h-10 rounded-md border bg-background px-3 text-sm";
 
 function DailyLogsPage() {
+  const { t: tr } = useI18n();
   const { data: me } = useMe();
   const [tab, setTab] = useState<"mine" | "team">("mine");
   if (!me) return <Loading />;
   if (!me.isStaff)
-    return <EmptyState title="Daily Logs are for the agency team" body="Your workspace lives in Mi Portal." />;
+    return <EmptyState title={tr("Daily Logs are for the agency team")} body={tr("Your workspace lives in Mi Portal.")} />;
   return (
     <div>
       <PageHeader
-        title="Daily Logs"
-        subtitle="What you did, what's blocked and what's next — about one minute."
+        title={tr("Daily Logs")}
+        subtitle={tr("What you did, what's blocked and what's next — about one minute.")}
         actions={
           me.isExec ? (
             <div className="flex gap-1">
-              <Button variant={tab === "mine" ? "default" : "outline"} onClick={() => setTab("mine")}>My log</Button>
-              <Button variant={tab === "team" ? "default" : "outline"} onClick={() => setTab("team")}>Team</Button>
+              <Button variant={tab === "mine" ? "default" : "outline"} onClick={() => setTab("mine")}>{tr("My log")}</Button>
+              <Button variant={tab === "team" ? "default" : "outline"} onClick={() => setTab("team")}>{tr("Team")}</Button>
             </div>
           ) : undefined
         }
@@ -102,6 +104,7 @@ function useCreators() {
 const EMPTY = { work_completed: "", accomplishments: "", blockers: "", next_priorities: "", creator_id: "", area: "" };
 
 function MyLog({ me }: { me: Me }) {
+  const { t: tr } = useI18n();
   const qc = useQueryClient();
   const today = agencyDate();
   const [date, setDate] = useState(today);
@@ -180,7 +183,7 @@ function MyLog({ me }: { me: Me }) {
       return submit;
     },
     onSuccess: (submit) => {
-      toast.success(submit ? (log.data?.status === "submitted" ? "Log corrected." : "Log submitted.") : "Draft saved.");
+      toast.success(submit ? (log.data?.status === "submitted" ? tr("Log corrected.") : tr("Log submitted.")) : "Draft saved.");
       qc.invalidateQueries({ queryKey: ["daily_logs"] });
     },
     onError: (e) => toast.error((e as Error).message),
@@ -202,12 +205,12 @@ function MyLog({ me }: { me: Me }) {
         }}
       >
         <div className="flex flex-wrap items-center gap-3">
-          <select aria-label="Log date" className={selectCls} value={date} onChange={(e) => setDate(e.target.value)}>
+          <select aria-label={tr("Log date")} className={selectCls} value={date} onChange={(e) => setDate(e.target.value)}>
             {dates.map((d) => (
               <option key={d} value={d}>{d === today ? `Today · ${d}` : d}</option>
             ))}
           </select>
-          {log.data ? <LogStatusPill s={status} /> : <Badge variant="outline">Not started</Badge>}
+          {log.data ? <LogStatusPill s={status} /> : <Badge variant="outline">{tr("Not started")}</Badge>}
           {log.data?.edited_at && (
             <span className="text-xs text-muted-foreground">edited {new Date(log.data.edited_at).toLocaleString()}</span>
           )}
@@ -229,22 +232,22 @@ function MyLog({ me }: { me: Me }) {
         ))}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <select aria-label="Creator" className={selectCls} value={f.creator_id} onChange={(e) => setF({ ...f, creator_id: e.target.value })}>
-            <option value="">No specific creator</option>
+          <select aria-label={tr("Creator")} className={selectCls} value={f.creator_id} onChange={(e) => setF({ ...f, creator_id: e.target.value })}>
+            <option value="">{tr("No specific creator")}</option>
             {(creators.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.stage_name}</option>)}
           </select>
-          <select aria-label="Area" className={selectCls} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })}>
-            <option value="">No specific area</option>
+          <select aria-label={tr("Area")} className={selectCls} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })}>
+            <option value="">{tr("No specific area")}</option>
             {areas.map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
           </select>
         </div>
 
         <section>
           <h2 className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">
-            Completed tasks <span className="normal-case tracking-normal text-success">· verified from Tasks</span>
+            {tr("Completed tasks")} <span className="normal-case tracking-normal text-success">· verified from Tasks</span>
           </h2>
           {done.isLoading ? <Loading /> : (done.data ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">No tasks completed on this date.</p>
+            <p className="text-sm text-muted-foreground">{tr("No tasks completed on this date.")}</p>
           ) : (
             <ul className="space-y-2">
               {done.data!.map((t) => (
@@ -267,7 +270,7 @@ function MyLog({ me }: { me: Me }) {
 
         <section>
           <h2 className="mb-2 text-xs uppercase tracking-widest text-muted-foreground">
-            Results <span className="normal-case tracking-normal">· self-reported, optional</span>
+            {tr("Results")} <span className="normal-case tracking-normal">· self-reported, optional</span>
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {keys.map((k: MetricKey) => (
@@ -281,14 +284,14 @@ function MyLog({ me }: { me: Me }) {
 
         <section className="rounded-md border p-3 text-sm">
           <p className="text-muted-foreground">
-            Timer on this device: <b className="text-foreground">{fmt(deviceTimer * 1000)}</b>. Self-reported focus time — not counted as hours worked.
+            {tr("Timer on this device:")} <b className="text-foreground">{fmt(deviceTimer * 1000)}</b>. Self-reported focus time — not counted as hours worked.
           </p>
           <div className="mt-2 flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setFocusSec(Math.min(deviceTimer, 86400))}>Use timer</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setFocusSec(Math.min(deviceTimer, 86400))}>{tr("Use timer")}</Button>
             {focusSec != null && (
               <>
                 <span>Recorded: {fmt(focusSec * 1000)}</span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setFocusSec(null)}>Clear</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setFocusSec(null)}>{tr("Clear")}</Button>
               </>
             )}
           </div>
@@ -296,16 +299,16 @@ function MyLog({ me }: { me: Me }) {
 
         <div className="flex flex-wrap gap-2">
           {log.data?.status !== "submitted" && (
-            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(false)}>Save draft</Button>
+            <Button type="button" variant="outline" disabled={save.isPending} onClick={() => save.mutate(false)}>{tr("Save draft")}</Button>
           )}
-          <Button disabled={save.isPending}>{log.data?.status === "submitted" ? "Save correction" : "Submit log"}</Button>
+          <Button disabled={save.isPending}>{log.data?.status === "submitted" ? tr("Save correction") : tr("Submit log")}</Button>
         </div>
       </form>
 
       <aside>
-        <h2 className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">My history</h2>
+        <h2 className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">{tr("My history")}</h2>
         {(history.data ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">No logs yet.</p>
+          <p className="text-sm text-muted-foreground">{tr("No logs yet.")}</p>
         ) : (
           <ul className="space-y-1">
             {history.data!.map((l) => (
@@ -326,6 +329,7 @@ function MyLog({ me }: { me: Me }) {
 type Member = { user_id: string; name: string | null; roles: string[]; areas: WorkArea[]; weekdays: number[] };
 
 function TeamView() {
+  const { t: tr } = useI18n();
   const qc = useQueryClient();
   const today = agencyDate();
   const [day, setDay] = useState(today);
@@ -364,7 +368,7 @@ function TeamView() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Blocker marked resolved.");
+      toast.success(tr("Blocker marked resolved."));
       qc.invalidateQueries({ queryKey: ["daily_logs"] });
     },
     onError: (e) => toast.error((e as Error).message),
@@ -406,36 +410,36 @@ function TeamView() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap gap-2">
-        <select aria-label="Day" className={selectCls} value={day} onChange={(e) => setDay(e.target.value)}>
+        <select aria-label={tr("Day")} className={selectCls} value={day} onChange={(e) => setDay(e.target.value)}>
           {recentDates(today, range).map((d) => <option key={d} value={d}>{d === today ? `Today · ${d}` : d}</option>)}
         </select>
-        <select aria-label="Range" className={selectCls} value={range} onChange={(e) => setRange(Number(e.target.value))}>
+        <select aria-label={tr("Range")} className={selectCls} value={range} onChange={(e) => setRange(Number(e.target.value))}>
           {[7, 14, 30, 60].map((n) => <option key={n} value={n}>Last {n} days</option>)}
         </select>
-        <select aria-label="Person" className={selectCls} value={person} onChange={(e) => setPerson(e.target.value)}>
-          <option value="">Everyone</option>
+        <select aria-label={tr("Person")} className={selectCls} value={person} onChange={(e) => setPerson(e.target.value)}>
+          <option value="">{tr("Everyone")}</option>
           {(team.data ?? []).map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
         </select>
-        <select aria-label="Role" className={selectCls} value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="">All roles</option>
-          <option value="executive">Executive</option>
-          <option value="employee">Employee</option>
+        <select aria-label={tr("Role")} className={selectCls} value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="">{tr("All roles")}</option>
+          <option value="executive">{tr("Executive")}</option>
+          <option value="employee">{tr("Employee")}</option>
         </select>
-        <select aria-label="Area" className={selectCls} value={area} onChange={(e) => setArea(e.target.value)}>
-          <option value="">All areas</option>
+        <select aria-label={tr("Area")} className={selectCls} value={area} onChange={(e) => setArea(e.target.value)}>
+          <option value="">{tr("All areas")}</option>
           {(["creator_management", "marketing", "chatting", "operations", "admin"] as WorkArea[]).map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
         </select>
-        <select aria-label="Creator" className={selectCls} value={creator} onChange={(e) => setCreator(e.target.value)}>
-          <option value="">All creators</option>
+        <select aria-label={tr("Creator")} className={selectCls} value={creator} onChange={(e) => setCreator(e.target.value)}>
+          <option value="">{tr("All creators")}</option>
           {(creators.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.stage_name}</option>)}
         </select>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label={`Submitted · ${day}`} value={`${dayRows.filter((r) => r.s === "submitted").length} / ${expected}`} hint="of expected" />
-        <Stat label="Open blockers" value={blockers.length} />
+        <Stat label={`Submitted · ${day}`} value={`${dayRows.filter((r) => r.s === "submitted").length} / ${expected}`} hint={tr("of expected")} />
+        <Stat label={tr("Open blockers")} value={blockers.length} />
         <Stat label={`Logs · ${range} days`} value={submitted.length} />
-        <Stat label="Linked tasks" value={linked} hint="verified from Tasks" />
+        <Stat label={tr("Linked tasks")} value={linked} hint={tr("verified from Tasks")} />
       </div>
 
       <section>
@@ -446,14 +450,14 @@ function TeamView() {
               <button type="button" className="min-w-32 text-left font-medium hover:text-gold" onClick={() => setPerson(person === m.user_id ? "" : m.user_id)}>{m.name}</button>
               <LogStatusPill s={s} />
               <span className="flex-1 truncate text-muted-foreground">{l?.work_completed ?? ""}</span>
-              <div className="flex gap-0.5" aria-label="Working days">
+              <div className="flex gap-0.5" aria-label={tr("Working days")}>
                 {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => {
                   const on = m.weekdays.includes(i + 1);
                   return (
                     <button
                       key={i}
                       type="button"
-                      title="Toggle expected working day"
+                      title={tr("Toggle expected working day")}
                       className={`h-6 w-6 rounded text-[10px] ${on ? "bg-gold text-primary-foreground" : "border text-muted-foreground"}`}
                       onClick={() => setDays.mutate({ user_id: m.user_id, weekdays: on ? m.weekdays.filter((w) => w !== i + 1) : [...m.weekdays, i + 1].sort() })}
                     >
@@ -468,7 +472,7 @@ function TeamView() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">Submissions trend</h2>
+        <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">{tr("Submissions trend")}</h2>
         <div className="flex h-20 items-end gap-1">
           {trend.map((t) => (
             <div key={t.d} title={`${t.d}: ${t.n}`} className="flex-1 rounded-t bg-gold/70" style={{ height: `${(t.n / max) * 100}%`, minHeight: 2 }} />
@@ -477,15 +481,15 @@ function TeamView() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">Open blockers</h2>
-        {blockers.length === 0 ? <p className="text-sm text-muted-foreground">No open blockers.</p> : (
+        <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">{tr("Open blockers")}</h2>
+        {blockers.length === 0 ? <p className="text-sm text-muted-foreground">{tr("No open blockers.")}</p> : (
           <ul className="space-y-2">
             {blockers.map((l) => (
               <li key={l.id} className="flex flex-wrap items-start gap-3 rounded-md border p-3 text-sm">
                 <span className="font-medium">{name(l.user_id)}</span>
                 <span className="text-muted-foreground">{l.log_date}</span>
                 <span className="flex-1 whitespace-pre-wrap">{l.blockers}</span>
-                <Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate(l.id)}>Resolved</Button>
+                <Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate(l.id)}>{tr("Resolved")}</Button>
               </li>
             ))}
           </ul>
@@ -494,16 +498,16 @@ function TeamView() {
 
       <section>
         <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">Self-reported results · {range} days</h2>
-        {Object.keys(totals).length === 0 ? <p className="text-sm text-muted-foreground">No results reported.</p> : (
+        {Object.keys(totals).length === 0 ? <p className="text-sm text-muted-foreground">{tr("No results reported.")}</p> : (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {Object.entries(totals).map(([k, v]) => <Stat key={k} label={METRIC_LABEL[k as MetricKey] ?? k} value={v.toLocaleString()} hint="self-reported, not verified" />)}
+            {Object.entries(totals).map(([k, v]) => <Stat key={k} label={METRIC_LABEL[k as MetricKey] ?? k} value={v.toLocaleString()} hint={tr("self-reported, not verified")} />)}
           </div>
         )}
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">Reports</h2>
-        {filtered.length === 0 ? <EmptyState title="No reports in this range" /> : (
+        <h2 className="mb-3 text-sm uppercase tracking-widest text-muted-foreground">{tr("Reports")}</h2>
+        {filtered.length === 0 ? <EmptyState title={tr("No reports in this range")} /> : (
           <div className="space-y-3">
             {filtered.map((l) => <LogCard key={l.id} l={l} who={name(l.user_id)} creator={creators.data?.find((c) => c.id === l.creator_id)?.stage_name} />)}
           </div>
@@ -514,6 +518,7 @@ function TeamView() {
 }
 
 function LogCard({ l, who, creator }: { l: Log & { daily_log_tasks?: { execution_id: string }[] }; who: string; creator?: string | undefined }) {
+  const { t: tr } = useI18n();
   const m = (l.metrics ?? {}) as Record<string, number>;
   return (
     <details className="rounded-lg border p-3 text-sm">
@@ -523,7 +528,7 @@ function LogCard({ l, who, creator }: { l: Log & { daily_log_tasks?: { execution
         <LogStatusPill s={l.status === "submitted" ? "submitted" : "draft"} />
         {creator && <Badge variant="outline">{creator}</Badge>}
         {l.area && <Badge variant="outline">{AREA_LABEL[l.area]}</Badge>}
-        {l.edited_at && <span className="text-xs text-muted-foreground">edited</span>}
+        {l.edited_at && <span className="text-xs text-muted-foreground">{tr("edited")}</span>}
       </summary>
       <dl className="mt-3 grid gap-2">
         {([["Work completed", l.work_completed], ["Accomplishments", l.accomplishments], ["Blockers", l.blockers], ["Next priorities", l.next_priorities]] as const)

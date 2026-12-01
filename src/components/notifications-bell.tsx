@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
@@ -6,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 /** Creator-portal bell: syncs own task notifications, lists them, marks read (RLS: own rows only). */
 export function NotificationsBell({ userId }: { userId: string }) {
+  const { t: tr, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({
     queryKey: ["notifications", userId],
@@ -42,7 +44,7 @@ export function NotificationsBell({ userId }: { userId: string }) {
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={`Notificaciones (${items.length} sin leer)`}
+        aria-label={tr("Notifications ({count} unread)", { count: items.length })}
         className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-gold/40 text-gold"
       >
         <Bell className="h-5 w-5" />
@@ -54,18 +56,18 @@ export function NotificationsBell({ userId }: { userId: string }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <p className="text-sm font-medium">Notificaciones</p>
+          <p className="text-sm font-medium">{tr("Notifications")}</p>
           {items.length > 0 && (
             <button
               className="text-xs text-gold"
               onClick={() => markRead.mutate(items.map((n) => n.id))}
             >
-              Marcar todo como leído
+              {tr("Mark all as read")}
             </button>
           )}
         </div>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">No tienes notificaciones nuevas.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">{tr("You have no new notifications.")}</p>
         ) : (
           <ul className="max-h-80 overflow-y-auto">
             {items.map((n) => (
@@ -77,7 +79,7 @@ export function NotificationsBell({ userId }: { userId: string }) {
                   <p className="text-sm font-medium">{n.title}</p>
                   {n.body && <p className="mt-0.5 truncate text-xs text-muted-foreground">{n.body}</p>}
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {new Date(n.created_at).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" })}
+                    {new Date(n.created_at).toLocaleString(locale === "es" ? "es-CO" : "en-US", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" })}
                   </p>
                 </button>
               </li>

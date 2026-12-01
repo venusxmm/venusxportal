@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, Settings, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, type Me } from "@/lib/me";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { APP_VERSION_LABEL } from "@/lib/version";
 import { GlobalTimer } from "@/components/global-timer";
 import { FocusMode } from "@/components/focus-mode";
+import { LanguageSwitcher, useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -38,7 +39,7 @@ type NavItem = {
 };
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Overview", show: () => true },
-  { to: "/portal", label: "Mi Portal", show: (m) => m.isCreator },
+  { to: "/portal", label: "My Portal", show: (m) => m.isCreator },
   { to: "/creators", label: "Creators", show: (m) => m.isStaff },
   { to: "/tasks", label: "Tasks", show: (m) => !(m.isCreator && !m.isStaff) },
   { to: "/daily-logs", label: "Daily Logs", show: (m) => m.isStaff },
@@ -52,6 +53,11 @@ function Shell() {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { t, chosen, setLocale } = useI18n();
+  // Creators without a saved choice keep the Spanish portal they had before the switcher existed.
+  useEffect(() => {
+    if (me && me.isCreator && !me.isStaff && !me.isExec && !chosen) setLocale("es", { persist: false });
+  }, [me, chosen, setLocale]);
 
   async function signOut() {
     await qc.cancelQueries();
@@ -64,8 +70,8 @@ function Shell() {
   if (error)
     return (
       <EmptyState
-        title="Account access could not be resolved"
-        body={`${error.message} If the issue continues, ask an Executive to review your account and Creator invitation.`}
+        title={t("Account access could not be resolved")}
+        body={`${error.message} ${t("If the issue continues, ask an Executive to review your account and Creator invitation.")}`}
       />
     );
   if (!me) return <Loading />;
@@ -79,10 +85,10 @@ function Shell() {
           <span
             key={n.label}
             className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-muted-foreground/60"
-            title="Not available yet"
+            title={t("Not available yet")}
           >
-            {n.label}
-            <span className="text-[10px] uppercase tracking-widest">Soon</span>
+            {t(n.label)}
+            <span className="text-[10px] uppercase tracking-widest">{t("Soon")}</span>
           </span>
         ) : (
           <Link
@@ -92,7 +98,7 @@ function Shell() {
             className="rounded-md px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent"
             activeProps={{ className: "bg-sidebar-accent text-gold font-medium" }}
           >
-            {n.label}
+            {t(n.label)}
           </Link>
         ),
       )}
@@ -115,7 +121,7 @@ function Shell() {
           <button
             className="ml-auto md:hidden"
             onClick={() => setOpen(false)}
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -131,21 +137,22 @@ function Shell() {
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{me.name ?? me.email}</p>
               <p className="truncate text-xs capitalize text-muted-foreground">
-                {me.roles.join(", ") || "No role yet"}
+                {me.roles.map((r) => t(r)).join(", ") || t("No role yet")}
               </p>
             </div>
             <Link
               to="/settings"
               className="rounded-md border border-sidebar-border p-1.5 text-muted-foreground transition-colors hover:border-gold/70 hover:text-gold"
-              aria-label="Open settings"
+              aria-label={t("Open settings")}
             >
               <Settings className="h-4 w-4" />
             </Link>
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
             <button onClick={signOut} className="text-xs text-muted-foreground hover:text-gold">
-              Sign out
+              {t("Sign out")}
             </button>
+            <LanguageSwitcher />
             <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               {APP_VERSION_LABEL}
             </span>
@@ -160,7 +167,7 @@ function Shell() {
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b px-4 py-3 md:hidden">
-          <button onClick={() => setOpen(true)} aria-label="Open menu">
+          <button onClick={() => setOpen(true)} aria-label={t("Open menu")}>
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">

@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/auth_/callback")({
 });
 
 function AuthCallbackPage() {
+  const { t: tr } = useI18n();
   const [state, setState] = useState<"loading" | "error" | "password" | "success">("loading");
   const [message, setMessage] = useState("Verifying your email…");
   const [password, setPassword] = useState("");
@@ -120,25 +122,25 @@ function AuthCallbackPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <section className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-6 text-center">
-        <img src="/venusx-logo.jpeg" alt="VenusX" className="mx-auto h-16 w-16 rounded-full" />
+        <img src="/venusx-logo.jpeg" alt={tr("VenusX")} className="mx-auto h-16 w-16 rounded-full" />
         <h1 className="text-xl font-semibold">
-          {state === "loading" ? "Confirming your account" : state === "password" ? "Set your password" : state === "success" ? "Account ready" : "Verification needs attention"}
+          {state === "loading" ? "Confirming your account" : state === "password" ? "Set your password" : state === "success" ? tr("Account ready") : tr("Verification needs attention")}
         </h1>
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
           {message}
         </p>
         {state === "password" && (
           <form onSubmit={setInvitedPassword} className="space-y-3 text-left">
-            <Label htmlFor="invite-password">New password</Label>
+            <Label htmlFor="invite-password">{tr("New password")}</Label>
             <Input id="invite-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} />
-            <Label htmlFor="invite-confirmation">Confirm password</Label>
+            <Label htmlFor="invite-confirmation">{tr("Confirm password")}</Label>
             <Input id="invite-confirmation" type="password" autoComplete="new-password" minLength={8} required value={confirmation} onChange={e => setConfirmation(e.target.value)} />
-            <Button className="w-full" disabled={busy}>{busy ? "Saving…" : "Set password"}</Button>
+            <Button className="w-full" disabled={busy}>{busy ? tr("Saving…") : tr("Set password")}</Button>
           </form>
         )}
         {(state === "error" || state === "success") && (
           <Button asChild className="w-full">
-            <Link to="/auth">Return to sign in</Link>
+            <Link to="/auth">{tr("Return to sign in")}</Link>
           </Button>
         )}
       </section>
