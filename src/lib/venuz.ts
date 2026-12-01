@@ -28,7 +28,7 @@ export type LedgerImport = {
   occurred_on: string;
 };
 
-/** Ledger amount is OnlyFans net (fee already applied once by OnlyFans). Only `complete` counts. */
+/** Ledger amount is OnlyFans net (fee already applied once by OnlyFans). `complete` and `pending` count; `reversed` is voided. */
 export function toLedgerRow(
   t: VenuzTxn,
   accountId: string,
@@ -51,13 +51,13 @@ export function toLedgerRow(
   };
 }
 
-export const countsInLedger = (status: string) => status === "complete";
+export const countsInLedger = (status: string) => status !== "reversed";
 
-/** First UTC day to request: last good sync minus 7 days (refund recheck), else first of month; max 365 days back. */
+/** First UTC day to request: last good sync minus 35 days (OnlyFans hold/refund recheck), else first of month; max 365 days back. */
 export function syncDateFrom(lastOk: string | null, now: Date): string {
   const floor = new Date(now.getTime() - 364 * 86400_000);
   let d: Date;
-  if (lastOk) d = new Date(new Date(lastOk).getTime() - 7 * 86400_000);
+  if (lastOk) d = new Date(new Date(lastOk).getTime() - 35 * 86400_000);
   else d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   // Bogotá month start (00:00 -05:00) lies on the previous UTC day only for the first day; go 1 day earlier to cover it.
   d = new Date(d.getTime() - 86400_000);
