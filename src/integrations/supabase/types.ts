@@ -920,7 +920,10 @@ export type Database = {
           external_platform: string | null
           external_ref: string | null
           external_status: string | null
+          external_synced_at: string | null
           external_type: string | null
+          fee_amount: number | null
+          gross_amount: number | null
           id: string
           kind: Database["public"]["Enums"]["txn_kind"]
           occurred_at: string | null
@@ -944,7 +947,10 @@ export type Database = {
           external_platform?: string | null
           external_ref?: string | null
           external_status?: string | null
+          external_synced_at?: string | null
           external_type?: string | null
+          fee_amount?: number | null
+          gross_amount?: number | null
           id?: string
           kind: Database["public"]["Enums"]["txn_kind"]
           occurred_at?: string | null
@@ -968,7 +974,10 @@ export type Database = {
           external_platform?: string | null
           external_ref?: string | null
           external_status?: string | null
+          external_synced_at?: string | null
           external_type?: string | null
+          fee_amount?: number | null
+          gross_amount?: number | null
           id?: string
           kind?: Database["public"]["Enums"]["txn_kind"]
           occurred_at?: string | null
@@ -1235,6 +1244,11 @@ export type Database = {
         Returns: string
       }
       trash_task_series: { Args: { _task_id: string }; Returns: number }
+      venuz_begin_sync: {
+        Args: { _actor: string; _trigger: string }
+        Returns: string
+      }
+      venuz_upsert_transactions: { Args: { _rows: Json }; Returns: Json }
     }
     Enums: {
       app_role: "executive" | "employee" | "creator" | "partner"

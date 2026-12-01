@@ -29,6 +29,7 @@ import { Route as AuthenticatedCreatorsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedCreatorsIdRouteImport } from './routes/_authenticated/creators.$id'
 import { Route as ApiPublicInvitationsRouteImport } from './routes/api/public/invitations'
 import { Route as ApiPublicJobsPushRemindersRouteImport } from './routes/api/public/jobs/push-reminders'
+import { Route as ApiPublicJobsVenuzSyncRouteImport } from './routes/api/public/jobs/venuz-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -132,6 +133,11 @@ const ApiPublicJobsPushRemindersRoute =
     path: '/api/public/jobs/push-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsVenuzSyncRoute = ApiPublicJobsVenuzSyncRouteImport.update({
+  id: '/api/public/jobs/venuz-sync',
+  path: '/api/public/jobs/venuz-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/api/public/invitations': typeof ApiPublicInvitationsRoute
   '/creators/': typeof AuthenticatedCreatorsIndexRoute
   '/api/public/jobs/push-reminders': typeof ApiPublicJobsPushRemindersRoute
+  '/api/public/jobs/venuz-sync': typeof ApiPublicJobsVenuzSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/api/public/invitations': typeof ApiPublicInvitationsRoute
   '/creators': typeof AuthenticatedCreatorsIndexRoute
   '/api/public/jobs/push-reminders': typeof ApiPublicJobsPushRemindersRoute
+  '/api/public/jobs/venuz-sync': typeof ApiPublicJobsVenuzSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/api/public/invitations': typeof ApiPublicInvitationsRoute
   '/_authenticated/creators/': typeof AuthenticatedCreatorsIndexRoute
   '/api/public/jobs/push-reminders': typeof ApiPublicJobsPushRemindersRoute
+  '/api/public/jobs/venuz-sync': typeof ApiPublicJobsVenuzSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/public/invitations'
     | '/creators/'
     | '/api/public/jobs/push-reminders'
+    | '/api/public/jobs/venuz-sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/api/public/invitations'
     | '/creators'
     | '/api/public/jobs/push-reminders'
+    | '/api/public/jobs/venuz-sync'
   id:
     | '__root__'
     | '/'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/api/public/invitations'
     | '/_authenticated/creators/'
     | '/api/public/jobs/push-reminders'
+    | '/api/public/jobs/venuz-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -276,6 +288,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicInvitationsRoute: typeof ApiPublicInvitationsRoute
   ApiPublicJobsPushRemindersRoute: typeof ApiPublicJobsPushRemindersRoute
+  ApiPublicJobsVenuzSyncRoute: typeof ApiPublicJobsVenuzSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -420,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsPushRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/venuz-sync': {
+      id: '/api/public/jobs/venuz-sync'
+      path: '/api/public/jobs/venuz-sync'
+      fullPath: '/api/public/jobs/venuz-sync'
+      preLoaderRoute: typeof ApiPublicJobsVenuzSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -464,6 +484,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicInvitationsRoute: ApiPublicInvitationsRoute,
   ApiPublicJobsPushRemindersRoute: ApiPublicJobsPushRemindersRoute,
+  ApiPublicJobsVenuzSyncRoute: ApiPublicJobsVenuzSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

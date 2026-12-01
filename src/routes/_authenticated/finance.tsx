@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useMe } from "@/lib/me";
 import { postCreatorPayout } from "@/lib/payout.functions";
+import { getVenuzStatus, setVenuzMapping, syncVenuzNow } from "@/lib/venuz.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { bogotaDate, periodRange, type Period } from "@/lib/periods";
 import {
   DEFAULT_AGENCY_SHARE_PCT,
@@ -58,6 +60,8 @@ type Transaction = {
   source: string;
   external_status: string | null;
   archived_at: string | null;
+  gross_amount: number | null;
+  fee_amount: number | null;
 };
 
 function useBogotaToday() {
@@ -169,6 +173,7 @@ function Finance() {
         subtitle="Every figure is computed from ledger entries below. Currencies are never combined."
         actions={<NewTxn creators={creators.data ?? []} />}
       />
+      <VenuzPanel creators={creators.data ?? []} manual={(txns.data ?? []).filter((t) => t.source === "manual" && t.kind === "revenue" && !t.archived_at)} />
       <div className="mb-3 flex flex-wrap gap-2">
         {PERIODS.map(([p, label]) => (
           <Button
@@ -332,6 +337,11 @@ function Finance() {
                     </td>
                     <td className="p-3 text-right font-medium">
                       {money(Number(t.amount), t.currency)}
+                      {t.gross_amount != null && (
+                        <div className="text-[11px] font-normal text-muted-foreground">
+                          net · gross {money(Number(t.gross_amount), t.currency)} · OF fee {money(Number(t.fee_amount ?? 0), t.currency)}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3 text-muted-foreground">
                       {t.kind === "revenue" ? `${t.agency_share_pct ?? 100}%` : "—"}
@@ -341,8 +351,9 @@ function Finance() {
                         <span className="text-muted-foreground">Manual</span>
                       ) : (
                         <span className="text-gold">
-                          Imported
-                          {t.archived_at ? " · voided" : ""}
+                          {t.source === "venuz" ? "Venuz" : "Imported"}
+                          {t.external_status && t.external_status !== "complete" ? ` · ${t.external_status}` : ""}
+                          {t.archived_at ? " · not counted" : ""}
                         </span>
                       )}
                     </td>
@@ -703,4 +714,111 @@ function localDateString(date = new Date()) {
 
 function isCurrencyCode(value: string): value is "USD" | "EUR" | "COP" {
   return value === "USD" || value === "EUR" || value === "COP";
+}
+
+type SyncRun = { started_at: string; finished_at: string | null; ok: boolean | null; error: string | null; inserted: number; updated: number; fetched: number };
+
+function VenuzPanel({ creators, manual }: { creators: { id: string; stage_name: string }[]; manual: Transaction[] }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const status = useServerFn(getVenuzStatus);
+  const sync = useServerFn(syncVenuzNow);
+  const saveMap = useServerFn(setVenuzMapping);
+  const st = useQuery({ queryKey: ["venuz", "status"], queryFn: () => status(), enabled: open, staleTime: 60_000 });
+  const maps = useQuery({
+    queryKey: ["venuz", "maps"],
+    queryFn: async () =>
+      (await supabase.from("onlymonster_accounts").select("id,creator_id,agency_share_pct,last_synced_at").eq("platform", "venuz")).data ?? [],
+  });
+  const lastRun = useQuery({
+    queryKey: ["venuz", "run"],
+    refetchInterval: 60_000,
+    queryFn: async () =>
+      ((await supabase.from("integration_sync_runs").select("started_at,finished_at,ok,error,inserted,updated,fetched")
+        .eq("provider", "venuz").order("started_at", { ascending: false }).limit(1)).data?.[0] ?? null) as SyncRun | null,
+  });
+  const syncM = useMutation({
+    mutationFn: () => sync(),
+    onSuccess: (r) => {
+      if (r.skipped) toast.message(r.reason);
+      else if ("failed" in r && r.failed) toast.error(r.error);
+      else toast.success(`${"dryRun" in r && r.dryRun ? "Test key — dry run: " : ""}${r.fetched} fetched, ${r.inserted} new, ${r.updated} updated`);
+    },
+    onError: (e) => toast.error((e as Error).message),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["venuz"] }); qc.invalidateQueries({ queryKey: ["transactions"] }); },
+  });
+  const mapM = useMutation({
+    mutationFn: (d: { account_id: string; name: string | null; username: string | null; creator_id: string | null; agency_share_pct: number | null }) => saveMap({ data: d }),
+    onSuccess: () => toast.success("Mapping saved"),
+    onError: (e) => toast.error((e as Error).message),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["venuz", "maps"] }),
+  });
+  const run = lastRun.data;
+  const running = syncM.isPending || (run && !run.finished_at);
+  const chip = running ? ["Syncing…", "text-gold"] : !run ? ["Not synced yet", "text-muted-foreground"]
+    : run.ok ? [`Last synced ${new Date(run.finished_at!).toLocaleString()}`, "text-gold"] : ["Sync failed", "text-red-400"];
+  const mapped = new Map((maps.data ?? []).map((m) => [m.id, m]));
+  const mappedCreators = new Set((maps.data ?? []).map((m) => m.creator_id));
+  const overlap = manual.filter((t) => t.creator_id && mappedCreators.has(t.creator_id)).length;
+  return (
+    <div className="mb-4 rounded-md border border-gold/30 p-3 text-sm">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex">
+        <div className="min-w-0 sm:flex-1">
+          <span className="font-medium">Venuz connection</span>{" "}
+          <span className={`text-xs ${chip[1]}`}>· {chip[0]}</span>
+          {run && !run.ok && run.error && <div className="truncate text-xs text-muted-foreground">{run.error}</div>}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button size="sm" variant="outline" onClick={() => setOpen((o) => !o)}>{open ? "Hide" : "Accounts"}</Button>
+          <Button size="sm" disabled={!!running} onClick={() => syncM.mutate()}>Sync now</Button>
+        </div>
+      </div>
+      {open && (
+        <div className="mt-3 space-y-2">
+          {st.isLoading ? <Loading /> : !st.data ? null : !st.data.configured ? (
+            <p className="text-muted-foreground">Venuz API key is not configured yet.</p>
+          ) : st.data.error ? (
+            <p className="text-red-400">{st.data.error}</p>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">
+                Key {"keyName" in st.data ? st.data.keyName : ""} · {"mode" in st.data && st.data.mode === "live" ? "Live" : "Test (dry run, never written to ledger)"}
+                {"hasAnalytics" in st.data && !st.data.hasAnalytics ? " · missing analytics:read permission" : ""}
+                {" · "}Ledger amount = OnlyFans net (after fee). Only complete transactions count.
+              </p>
+              {overlap > 0 && (
+                <p className="text-xs text-gold">
+                  {overlap} manual revenue entr{overlap === 1 ? "y exists" : "ies exist"} for linked creators. Check for overlap with Venuz imports and void duplicates manually.
+                </p>
+              )}
+              {st.data.accounts.length === 0 && <p className="text-muted-foreground">No Venuz accounts available for this key.</p>}
+              {st.data.accounts.map((a) => {
+                const m = mapped.get(a.id);
+                return (
+                  <div key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex">
+                    <div className="min-w-0 sm:flex-1">
+                      <div className="truncate">{a.name}{a.username ? ` · @${a.username}` : ""}</div>
+                      <div className={`text-xs ${a.state === "connected" ? "text-gold" : "text-red-400"}`}>{a.state}</div>
+                    </div>
+                    <Select
+                      value={m?.creator_id ?? "none"}
+                      onValueChange={(v) => mapM.mutate({ account_id: a.id, name: a.name, username: a.username, creator_id: v === "none" ? null : v, agency_share_pct: m?.agency_share_pct ?? null })}
+                    >
+                      <SelectTrigger className="w-44 shrink-0"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Not linked</SelectItem>
+                        {creators.map((c) => (
+                          <SelectItem key={c.id} value={c.id} disabled={mappedCreators.has(c.id) && m?.creator_id !== c.id}>{c.stage_name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
