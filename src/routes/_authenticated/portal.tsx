@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
-import { money, summarize } from "@/lib/finance";
+import { money } from "@/lib/finance";
+
+type PortalFinance = {
+  totals: { currency: string; earned: number; paid: number; outstanding: number }[];
+  payments: { id: string; date: string; amount: number; currency: string; method: string | null; reference: string | null }[];
+};
 import { EmptyState, Loading, PageHeader, Stat } from "@/components/portal";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,20 +86,11 @@ function Portal() {
   });
   const fin = useQuery({
     enabled: !!cid,
-    queryKey: ["transactions", "portal", cid],
+    queryKey: ["portal-finance", cid],
     queryFn: async () => {
-      if (!cid) return [];
-      return (
-        (
-          await supabase
-            .from("transactions")
-            .select(
-              "kind,amount,currency,occurred_on,agency_share_pct,deduct_from_agency_cut,archived_at",
-            )
-            .eq("creator_id", cid)
-            .eq("shared_with_creator", true)
-        ).data ?? []
-      );
+      const { data, error } = await supabase.rpc("creator_portal_finance" as never);
+      if (error) throw error;
+      return data as unknown as PortalFinance;
     },
   });
   useEffect(() => {
@@ -159,7 +155,8 @@ function Portal() {
   const pending = ts.filter((t) => !["done", "skipped"].includes(t.status));
   const completed = ts.filter((t) => ["done", "skipped"].includes(t.status));
   const pct = ts.length ? Math.round((completed.length / ts.length) * 100) : 0;
-  const s = summarize(fin.data ?? []);
+  const s = fin.data?.totals ?? [];
+  const payments = fin.data?.payments ?? [];
   const statusEs = (t: Execution) =>
     tr(({ Completed: "Completed", Skipped: "Skipped", Overdue: "Overdue", Pending: "Pending" } as Record<string, string>)[
       portalStatus(t)
@@ -293,15 +290,38 @@ function Portal() {
           body={tr("The agency will share your financial summaries here.")}
         />
       ) : (
-        s.map((x) => (
-          <div key={x.currency} className="grid grid-cols-2 gap-3">
-            <Stat
-              label={`${tr("Your share")} · ${x.currency}`}
-              value={<span className="text-gold">{money(x.creatorRevenue, x.currency)}</span>}
-            />
-            <Stat label={tr("Payouts")} value={money(x.payouts, x.currency)} />
-          </div>
-        ))
+        <>
+          {s.map((x) => (
+            <div key={x.currency} className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Stat
+                label={`${tr("Your earnings")} · ${x.currency}`}
+                value={<span className="text-gold">{money(Number(x.earned), x.currency)}</span>}
+              />
+              <Stat label={tr("Payments received")} value={money(Number(x.paid), x.currency)} />
+              <Stat label={tr("Outstanding balance")} value={money(Number(x.outstanding), x.currency)} />
+            </div>
+          ))}
+          <h3 className="mb-2 mt-4 text-xs uppercase tracking-widest text-muted-foreground">
+            {tr("Recent payments")}
+          </h3>
+          {payments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{tr("No payments recorded yet.")}</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-md border border-border">
+              {payments.map((p) => (
+                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 text-sm">
+                  <div className="min-w-0">
+                    <div>{p.date}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {[p.method, p.reference].filter(Boolean).join(" · ") || "—"}
+                    </div>
+                  </div>
+                  <div className="shrink-0 font-medium text-gold">{money(Number(p.amount), p.currency)}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );

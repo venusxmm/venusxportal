@@ -337,6 +337,13 @@
       "when": 1796089145244,
       "tag": "0047_profile_locale",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796090483349,
+      "tag": "0048_creator_portal_finance",
+      "breakpoints": true
     }
   ]
 }

@@ -153,6 +153,25 @@ function Finance() {
     onSuccess: () => toast.success(t("Transaction permanently deleted")),
     onSettled: () => qc.invalidateQueries({ queryKey: ["transactions"] }),
   });
+  const voidPayout = useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase
+        .from("transactions")
+        .update({ archived_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("kind", "payout")
+        .is("archived_at", null)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error(t("Transaction was not found or this change was not authorized."));
+    },
+    onError: (error) => toast.error((error as Error).message),
+    onSuccess: () => toast.success(t("Payment voided")),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      qc.invalidateQueries({ queryKey: ["portal-finance"] });
+    },
+  });
   const filtered = useMemo(
     () =>
       inRange(txns.data ?? [], from || undefined, to || undefined).filter(
@@ -180,7 +199,7 @@ function Finance() {
       <PageHeader
         title={t("Finance")}
         subtitle={t("Every figure is computed from ledger entries below. Currencies are never combined.")}
-        actions={<NewTxn creators={creators.data ?? []} />}
+        actions={<NewTxn creators={creators.data ?? []} ledger={txns.data ?? []} />}
       />
       <VenuzPanel creators={creators.data ?? []} manual={(txns.data ?? []).filter((t) => t.source === "manual" && t.kind === "revenue" && !t.archived_at)} />
       <div className="mb-3 flex flex-wrap gap-2">
@@ -425,6 +444,18 @@ function Finance() {
                     </td>
                     <td className="p-3 text-right">
                       {row.source === "manual" && (<>
+                      {row.kind === "payout" && !row.archived_at && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={voidPayout.isPending}
+                          onClick={() => {
+                            if (confirm(t("Void this payment? It stays in the audit history and the creator balance is restored."))) voidPayout.mutate(row.id);
+                          }}
+                        >
+                          {t("Void")}
+                        </Button>
+                      )}
                       <Button
                         aria-label={`${t("Edit")} ${row.category}`}
                         title={t("Edit transaction")}
@@ -477,11 +508,13 @@ function Finance() {
 
 function NewTxn({
   creators,
+  ledger = [],
   transaction,
   onClose,
 }: {
   creators: { id: string; stage_name: string }[];
   transaction?: Transaction | null;
+  ledger?: Transaction[];
   onClose?: () => void;
 }) {
   const { t } = useI18n();
@@ -505,6 +538,11 @@ function NewTxn({
   const [agencyShareEdited, setAgencyShareEdited] = useState(transaction?.agency_share_pct != null);
   const payoutRequest = useRef<{ key: string; id: string } | null>(null);
   const revenueSplit = splitRevenue(f.amount, f.agency_share_pct);
+  const isNewPayout = !transaction && f.kind === "payout";
+  const payoutBalances =
+    isNewPayout && f.creator_id !== "none"
+      ? summarizeCreatorBalances(ledger.filter((r) => r.creator_id === f.creator_id))
+      : [];
   const m = useMutation({
     mutationFn: async () => {
       const amt = Number(f.amount);
@@ -538,6 +576,9 @@ function NewTxn({
       };
       if (!transaction && transactionKind === "payout") {
         if (!creatorId) throw new Error(t("Select the creator receiving this payout."));
+        const available = payoutBalances.find((b) => b.currency === f.currency)?.balance ?? 0;
+        if (Math.round(amt * 100) > Math.round(available * 100))
+          throw new Error(t("Payout exceeds the selected creator's available earned balance."));
         const payout = {
           creator_id: creatorId,
           amount: amt,
@@ -571,6 +612,7 @@ function NewTxn({
     onSuccess: () => {
       toast.success(transaction ? t("Entry updated") : t("Entry recorded"));
       qc.invalidateQueries({ queryKey: ["transactions"] });
+      qc.invalidateQueries({ queryKey: ["portal-finance"] });
       payoutRequest.current = null;
       setOpen(false);
       onClose?.();
@@ -602,6 +644,11 @@ function NewTxn({
           className="grid grid-cols-1 gap-3 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
+            if (isNewPayout) {
+              const who = creators.find((c) => c.id === f.creator_id)?.stage_name ?? "";
+              const amount = isCurrencyCode(f.currency) && Number(f.amount) > 0 ? money(Number(f.amount), f.currency) : f.amount;
+              if (!confirm(t("Record {amount} as already paid to {creator} on {date}?", { amount, creator: who, date: f.occurred_on }))) return;
+            }
             m.mutate();
           }}
         >
@@ -670,9 +717,9 @@ function NewTxn({
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>{t("Category")}</Label>
+            <Label>{f.kind === "payout" ? t("Payment method") : t("Category")}</Label>
             <Input
-              placeholder={t("Enter a category")}
+              placeholder={f.kind === "payout" ? t("Bank transfer, Wise, cash…") : t("Enter a category")}
               required
               value={f.category}
               onChange={(e) => setF({ ...f, category: e.target.value })}
@@ -697,6 +744,14 @@ function NewTxn({
                 ))}
               </SelectContent>
             </Select>
+            {isNewPayout && f.creator_id !== "none" && (
+              <p className="text-xs text-muted-foreground" data-testid="payout-balance">
+                {t("Outstanding balance")}:{" "}
+                {payoutBalances.length
+                  ? payoutBalances.map((b) => money(b.balance, b.currency)).join(" · ")
+                  : money(0, isCurrencyCode(f.currency) ? f.currency : "USD")}
+              </p>
+            )}
           </div>
           {f.kind === "revenue" && (
             <div className="space-y-1">
@@ -741,7 +796,7 @@ function NewTxn({
             </label>
           )}
           <div className="space-y-1">
-            <Label>{t("External reference")}</Label>
+            <Label>{f.kind === "payout" ? t("Payment reference") : t("External reference")}</Label>
             <Input
               placeholder={t("Prevents duplicates")}
               value={f.external_ref}
@@ -749,7 +804,7 @@ function NewTxn({
             />
           </div>
           <div className="sm:col-span-2 space-y-1">
-            <Label>{t("Description")}</Label>
+            <Label>{f.kind === "payout" ? t("Internal notes") : t("Description")}</Label>
             <Input
               value={f.description}
               onChange={(e) => setF({ ...f, description: e.target.value })}
@@ -765,7 +820,7 @@ function NewTxn({
             </label>
           )}
           <Button className="sm:col-span-2" disabled={m.isPending}>
-            {transaction ? t("Save changes") : t("Record")}
+            {transaction ? t("Save changes") : isNewPayout ? t("Record creator payment") : t("Record")}
           </Button>
         </form>
       </DialogContent>

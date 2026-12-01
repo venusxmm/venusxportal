@@ -1102,6 +1102,7 @@ export type Database = {
         }
         Returns: Json
       }
+      creator_portal_finance: { Args: never; Returns: Json }
       creator_portal_tasks: {
         Args: { _from: string; _to: string }
         Returns: Json
