@@ -315,4 +315,10 @@ export const es: Record<string, string> = {
   "Payment voided": "Pago anulado",
   "Void": "Anular",
   "Void this payment? It stays in the audit history and the creator balance is restored.": "¿Anular este pago? Queda en el historial de auditoría y se restaura el saldo de la creadora.",
+  "Choose your workspace": "Elige tu espacio de trabajo",
+  "Workspace": "Espacio de trabajo",
+  "Agency access": "Acceso por agencia",
+  "Roles and work areas are managed separately inside each agency.": "Los roles y áreas se gestionan por separado dentro de cada agencia.",
+  "Remove this person's access to this agency? Their account and other agency access stay intact.": "¿Quitar el acceso de esta persona a esta agencia? Su cuenta y el acceso a la otra agencia se mantienen.",
+  "Venuz is not connected for this workspace.": "Venuz no está conectado en este espacio de trabajo.",
 };

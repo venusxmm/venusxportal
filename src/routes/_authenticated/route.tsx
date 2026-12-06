@@ -10,6 +10,17 @@ import { APP_VERSION_LABEL } from "@/lib/version";
 import { GlobalTimer } from "@/components/global-timer";
 import { FocusMode } from "@/components/focus-mode";
 import { LanguageSwitcher, useI18n } from "@/lib/i18n";
+import { WorkspacePicker } from "@/components/workspace-picker";
+import {
+  BRAND,
+  applyBranding,
+  forgetWorkspaceChoice,
+  scopedUserKey,
+  switchWorkspace,
+  useWorkspaces,
+  workspaceChosenThisSession,
+  type Workspace,
+} from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -50,6 +61,9 @@ const NAV: NavItem[] = [
 
 function Shell() {
   const { data: me, isLoading, error } = useMe();
+  const ws = useWorkspaces();
+  const [switching, setSwitching] = useState(false);
+  const [chosen_ws, setChosenWs] = useState(() => workspaceChosenThisSession());
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -59,14 +73,36 @@ function Shell() {
     if (me && me.isCreator && !me.isStaff && !me.isExec && !chosen) setLocale("es", { persist: false });
   }, [me, chosen, setLocale]);
 
+  const current = ws.data?.current ?? null;
+  const slug = current?.slug ?? "venusx";
+  useEffect(() => {
+    applyBranding(slug);
+  }, [slug]);
+
+  async function pickWorkspace(w: Workspace) {
+    setSwitching(true);
+    try {
+      await switchWorkspace(qc, w.id);
+      setChosenWs(true);
+      setOpen(false);
+      navigate({ to: "/dashboard", replace: true });
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   async function signOut() {
+    forgetWorkspaceChoice();
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
 
-  if (isLoading) return <Loading />;
+  if (isLoading || ws.isLoading || switching) return <Loading />;
+  const list = ws.data?.workspaces ?? [];
+  if (list.length > 1 && !chosen_ws)
+    return <WorkspacePicker workspaces={list} onPick={pickWorkspace} busy={switching} />;
   if (error)
     return (
       <EmptyState
@@ -75,6 +111,8 @@ function Shell() {
       />
     );
   if (!me) return <Loading />;
+  const brand = BRAND[slug];
+  const focusKeyId = scopedUserKey(me.id, slug);
   const items = NAV.filter((n) => n.show(me));
   const staff = me.isStaff || me.isExec;
 
@@ -114,9 +152,9 @@ function Shell() {
         )}
       >
         <div className="mb-8 flex items-center gap-3 px-2">
-          <img src="/venusx-logo.jpeg" alt="" className="h-9 w-9 rounded-full" />
-          <span className="text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">
-            VenusX
+          <img src={brand.logo} alt="" className="h-9 w-9 rounded-full object-cover" />
+          <span className="min-w-0 truncate text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">
+            {brand.short}
           </span>
           <button
             className="ml-auto md:hidden"
@@ -126,9 +164,28 @@ function Shell() {
             <X className="h-5 w-5" />
           </button>
         </div>
+        {list.length > 1 && current && (
+          <label className="mb-6 block px-2">
+            <span className="sr-only">{t("Workspace")}</span>
+            <select
+              value={current.id}
+              onChange={(e) => {
+                const w = list.find((x) => x.id === e.target.value);
+                if (w) void pickWorkspace(w);
+              }}
+              className="w-full rounded-md border border-sidebar-border bg-sidebar px-2 py-1.5 text-xs uppercase tracking-[0.15em] text-sidebar-foreground"
+            >
+              {list.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {BRAND[w.slug].name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {staff && (
           <div className="mb-6 hidden md:block">
-            <GlobalTimer userId={me.id} />
+            <GlobalTimer key={focusKeyId} userId={focusKeyId} />
           </div>
         )}
         {nav}
@@ -170,19 +227,19 @@ function Shell() {
           <button onClick={() => setOpen(true)} aria-label={t("Open menu")}>
             <Menu className="h-5 w-5" />
           </button>
-          <span className="text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">
-            VenusX
+          <span className="truncate text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">
+            {brand.short}
           </span>
           {staff && (
             <div className="ml-auto">
-              <GlobalTimer userId={me.id} />
+              <GlobalTimer key={focusKeyId} userId={focusKeyId} />
             </div>
           )}
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8">
           <Outlet />
         </main>
-        {staff && <FocusMode userId={me.id} />}
+        {staff && <FocusMode key={focusKeyId} userId={focusKeyId} />}
       </div>
     </div>
   );

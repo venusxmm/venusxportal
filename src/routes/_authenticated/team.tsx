@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AREA_LABEL, AREA_ORDER, useMe, type AppRole, type WorkArea } from "@/lib/me";
 import { EmptyState, Loading, PageHeader } from "@/components/portal";
+import { AgencyAccessPanel } from "@/components/agency-access-panel";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -300,6 +301,7 @@ function Team() {
         Creators are linked automatically when they sign up with the email on their creator profile.
         Partner access is reserved; no business areas are shared with partners yet.
       </p>
+      <AgencyAccessPanel />
     </div>
   );
 }

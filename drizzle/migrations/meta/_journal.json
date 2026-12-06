@@ -351,6 +351,34 @@
       "when": 1796600226847,
       "tag": "0049_workspaces_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796600848797,
+      "tag": "0050_workspace_isolation",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796600894823,
+      "tag": "0051_active_workspace_requires_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796601031326,
+      "tag": "0052_ws_definer_auth_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796601088901,
+      "tag": "0053_can_access_creator_workspace",
+      "breakpoints": true
     }
   ]
 }

@@ -131,3 +131,41 @@
 [data-slot="select-value"] {
   text-transform: capitalize;
 }
+
+/* Solstice Private Management: violet + celestial gold. Semantic success/warning/destructive stay unchanged. */
+:root[data-workspace="solstice"] {
+  --background: #08070b;
+  --foreground: #f4f0fa;
+  --card: #130e1c;
+  --card-foreground: #f4f0fa;
+  --popover: #130e1c;
+  --popover-foreground: #f4f0fa;
+  --gold: #ebc18e;
+  --gold-soft: rgb(183 138 244 / 14%);
+  --primary: #8954d5;
+  --primary-foreground: #f4f0fa;
+  --secondary: #1b1426;
+  --secondary-foreground: #f4f0fa;
+  --muted: #1a1424;
+  --muted-foreground: #a99fbb;
+  --accent: #21182f;
+  --accent-foreground: #f4f0fa;
+  --border: rgb(183 138 244 / 12%);
+  --input: rgb(183 138 244 / 18%);
+  --ring: #b78af4;
+  --chart-1: #8954d5;
+  --chart-2: #ebc18e;
+  --chart-3: #b78af4;
+  --chart-4: #5b4a75;
+  --chart-5: #f4f0fa;
+  --sidebar: #0d0a13;
+  --sidebar-foreground: #ddd4ea;
+  --sidebar-primary: #8954d5;
+  --sidebar-primary-foreground: #f4f0fa;
+  --sidebar-accent: #1c1429;
+  --sidebar-accent-foreground: #f4f0fa;
+  --sidebar-border: rgb(183 138 244 / 10%);
+  --sidebar-ring: #b78af4;
+  --gradient-gold: linear-gradient(135deg, #ebc18e, #b78af4 60%, #8954d5);
+  --shadow-gold: 0 10px 40px -12px rgb(137 84 213 / 40%);
+}

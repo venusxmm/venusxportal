@@ -5,6 +5,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 async function assertExec(supabase: { rpc: (fn: "is_executive") => PromiseLike<{ data: boolean | null }> }) {
   const { data } = await supabase.rpc("is_executive");
   if (!data) throw new Error("Only executives can manage the Venuz connection.");
+  // The Venuz connection belongs to VenusX only; other agencies are never synced from it.
+  const ws = await (supabase as unknown as { rpc: (fn: "active_workspace") => PromiseLike<{ data: string | null }> }).rpc("active_workspace");
+  if (ws.data !== "00000000-0000-0000-0000-00000000a001") throw new Error("Venuz is not connected for this workspace.");
 }
 
 export const getVenuzStatus = createServerFn({ method: "GET" })
