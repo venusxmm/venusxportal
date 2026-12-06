@@ -23,7 +23,9 @@ export type Database = {
           entity: string
           entity_id: string | null
           id: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -32,6 +34,7 @@ export type Database = {
           entity: string
           entity_id?: string | null
           id?: string
+          workspace_id?: string
         }
         Update: {
           action?: string
@@ -41,8 +44,17 @@ export type Database = {
           entity?: string
           entity_id?: string | null
           id?: string
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       creator_assignments: {
         Row: {
@@ -52,6 +64,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["work_area"]
           created_at?: string
@@ -82,6 +95,7 @@ export type Database = {
           internal_notes: string | null
           internal_photo_path: string | null
         }
+        ComputedFields: never
         Insert: {
           creator_id: string
           internal_notes?: string | null
@@ -112,12 +126,14 @@ export type Database = {
           legal_name: string | null
           objectives: string | null
           positioning: string | null
-          social_links: Json
+          social_links: NonNullable<Json>
           stage_name: string
           status: Database["public"]["Enums"]["creator_status"]
           updated_at: string
           user_id: string | null
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -127,11 +143,12 @@ export type Database = {
           legal_name?: string | null
           objectives?: string | null
           positioning?: string | null
-          social_links?: Json
+          social_links?: NonNullable<Json>
           stage_name: string
           status?: Database["public"]["Enums"]["creator_status"]
           updated_at?: string
           user_id?: string | null
+          workspace_id?: string
         }
         Update: {
           archived_at?: string | null
@@ -142,19 +159,29 @@ export type Database = {
           legal_name?: string | null
           objectives?: string | null
           positioning?: string | null
-          social_links?: Json
+          social_links?: NonNullable<Json>
           stage_name?: string
           status?: Database["public"]["Enums"]["creator_status"]
           updated_at?: string
           user_id?: string | null
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "creators_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_log_tasks: {
         Row: {
           execution_id: string
           log_id: string
         }
+        ComputedFields: never
         Insert: {
           execution_id: string
           log_id: string
@@ -193,14 +220,16 @@ export type Database = {
           focus_seconds_device: number | null
           id: string
           log_date: string
-          metrics: Json
+          metrics: NonNullable<Json>
           next_priorities: string | null
           status: string
           submitted_at: string | null
           updated_at: string
           user_id: string
           work_completed: string | null
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           accomplishments?: string | null
           area?: Database["public"]["Enums"]["work_area"] | null
@@ -213,13 +242,14 @@ export type Database = {
           focus_seconds_device?: number | null
           id?: string
           log_date: string
-          metrics?: Json
+          metrics?: NonNullable<Json>
           next_priorities?: string | null
           status?: string
           submitted_at?: string | null
           updated_at?: string
           user_id: string
           work_completed?: string | null
+          workspace_id?: string
         }
         Update: {
           accomplishments?: string | null
@@ -233,13 +263,14 @@ export type Database = {
           focus_seconds_device?: number | null
           id?: string
           log_date?: string
-          metrics?: Json
+          metrics?: NonNullable<Json>
           next_priorities?: string | null
           status?: string
           submitted_at?: string | null
           updated_at?: string
           user_id?: string
           work_completed?: string | null
+          workspace_id?: string
         }
         Relationships: [
           {
@@ -247,6 +278,13 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_logs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -265,7 +303,9 @@ export type Database = {
           trigger: string
           updated: number
           voided: number
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           error?: string | null
@@ -279,6 +319,7 @@ export type Database = {
           trigger: string
           updated?: number
           voided?: number
+          workspace_id?: string
         }
         Update: {
           actor_id?: string | null
@@ -293,8 +334,17 @@ export type Database = {
           trigger?: string
           updated?: number
           voided?: number
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "integration_sync_runs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invitations: {
         Row: {
@@ -314,7 +364,9 @@ export type Database = {
           revoked_at: string | null
           role: Database["public"]["Enums"]["app_role"]
           token_hash: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           areas?: Database["public"]["Enums"]["work_area"][]
@@ -332,6 +384,7 @@ export type Database = {
           revoked_at?: string | null
           role: Database["public"]["Enums"]["app_role"]
           token_hash: string
+          workspace_id?: string
         }
         Update: {
           accepted_at?: string | null
@@ -350,6 +403,7 @@ export type Database = {
           revoked_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           token_hash?: string
+          workspace_id?: string
         }
         Relationships: [
           {
@@ -366,6 +420,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "invitations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notification_preferences: {
@@ -377,6 +438,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           paused_until?: string | null
@@ -405,7 +467,9 @@ export type Database = {
           read_at: string | null
           title: string
           user_id: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -415,6 +479,7 @@ export type Database = {
           read_at?: string | null
           title: string
           user_id: string
+          workspace_id?: string
         }
         Update: {
           body?: string | null
@@ -425,8 +490,17 @@ export type Database = {
           read_at?: string | null
           title?: string
           user_id?: string
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "notifications_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       onlymonster_accounts: {
         Row: {
@@ -441,7 +515,9 @@ export type Database = {
           platform_account_id: string
           updated_at: string
           username: string | null
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           agency_share_pct?: number | null
           created_at?: string
@@ -454,6 +530,7 @@ export type Database = {
           platform_account_id: string
           updated_at?: string
           username?: string | null
+          workspace_id?: string
         }
         Update: {
           agency_share_pct?: number | null
@@ -467,6 +544,7 @@ export type Database = {
           platform_account_id?: string
           updated_at?: string
           username?: string | null
+          workspace_id?: string
         }
         Relationships: [
           {
@@ -476,7 +554,30 @@ export type Database = {
             referencedRelation: "creators"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "onlymonster_accounts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      platform_admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -494,6 +595,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_revoked_at?: string | null
           availability?: string | null
@@ -537,6 +639,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -567,6 +670,7 @@ export type Database = {
           id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string
           body: string
@@ -600,6 +704,7 @@ export type Database = {
           execution_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -652,6 +757,7 @@ export type Database = {
           trashed_by_series: boolean
           visible_to_creator: boolean
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           block_id?: string | null
@@ -744,6 +850,7 @@ export type Database = {
           visible_to_creator: boolean
           weekdays: number[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           creator_id?: string | null
@@ -797,7 +904,9 @@ export type Database = {
           position: number
           sort_mode: string
           start_time: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_time: string
@@ -806,6 +915,7 @@ export type Database = {
           position?: number
           sort_mode?: string
           start_time: string
+          workspace_id?: string
         }
         Update: {
           created_at?: string
@@ -815,8 +925,17 @@ export type Database = {
           position?: number
           sort_mode?: string
           start_time?: string
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "task_time_blocks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tasks: {
         Row: {
@@ -844,7 +963,9 @@ export type Database = {
           updated_at: string
           visible_to_creator: boolean
           weekdays: number[]
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           completed_at?: string | null
@@ -870,6 +991,7 @@ export type Database = {
           updated_at?: string
           visible_to_creator?: boolean
           weekdays?: number[]
+          workspace_id?: string
         }
         Update: {
           archived_at?: string | null
@@ -896,6 +1018,7 @@ export type Database = {
           updated_at?: string
           visible_to_creator?: boolean
           weekdays?: number[]
+          workspace_id?: string
         }
         Relationships: [
           {
@@ -903,6 +1026,13 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -934,7 +1064,9 @@ export type Database = {
           shared_with_creator: boolean
           source: string
           updated_at: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           agency_share_pct?: number | null
           amount: number
@@ -961,6 +1093,7 @@ export type Database = {
           shared_with_creator?: boolean
           source?: string
           updated_at?: string
+          workspace_id?: string
         }
         Update: {
           agency_share_pct?: number | null
@@ -988,6 +1121,7 @@ export type Database = {
           shared_with_creator?: boolean
           source?: string
           updated_at?: string
+          workspace_id?: string
         }
         Relationships: [
           {
@@ -995,6 +1129,13 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "creators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -1005,20 +1146,32 @@ export type Database = {
           created_at: string
           id: string
           user_id: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["work_area"]
           created_at?: string
           id?: string
           user_id: string
+          workspace_id?: string
         }
         Update: {
           area?: Database["public"]["Enums"]["work_area"]
           created_at?: string
           id?: string
           user_id?: string
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_areas_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1026,36 +1179,118 @@ export type Database = {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
+          workspace_id?: string
         }
         Update: {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+          workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       work_schedules: {
         Row: {
           updated_at: string
           user_id: string
           weekdays: number[]
+          workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           updated_at?: string
           user_id: string
           weekdays?: number[]
+          workspace_id?: string
         }
         Update: {
           updated_at?: string
           user_id?: string
           weekdays?: number[]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_schedules_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_members: {
+        Row: {
+          access_revoked_at: string | null
+          created_at: string
+          id: string
+          membership_removed_at: string | null
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_revoked_at?: string | null
+          created_at?: string
+          id?: string
+          membership_removed_at?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          access_revoked_at?: string | null
+          created_at?: string
+          id?: string
+          membership_removed_at?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspaces: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
         }
         Relationships: []
       }
@@ -1081,8 +1316,14 @@ export type Database = {
       can_access_creator: { Args: { _creator_id: string }; Returns: boolean }
       can_read_execution: { Args: { _id: string }; Returns: boolean }
       can_see_task: { Args: { _task_id: string }; Returns: boolean }
-      claim_first_executive: { Args: never; Returns: boolean }
-      complete_pending_invitation: { Args: never; Returns: boolean }
+      claim_first_executive: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      complete_pending_invitation: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       create_invitation: {
         Args: {
           _areas?: Database["public"]["Enums"]["work_area"][]
@@ -1102,7 +1343,10 @@ export type Database = {
         }
         Returns: Json
       }
-      creator_portal_finance: { Args: never; Returns: Json }
+      creator_portal_finance: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       creator_portal_tasks: {
         Args: { _from: string; _to: string }
         Returns: Json
@@ -1114,12 +1358,12 @@ export type Database = {
         }
         Returns: undefined
       }
-      daily_log_team: { Args: never; Returns: Json }
+      daily_log_team: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_expense: { Args: { _id: string }; Returns: string }
       delete_transaction: { Args: { _id: string }; Returns: string }
-      executives_exist: { Args: never; Returns: boolean }
+      executives_exist: { Args: Record<PropertyKey, never>; Returns: boolean }
       get_invitation_status: { Args: { _token_hash: string }; Returns: Json }
-      get_my_locale: { Args: never; Returns: string }
+      get_my_locale: { Args: Record<PropertyKey, never>; Returns: string }
       has_area: {
         Args: { _area: Database["public"]["Enums"]["work_area"] }
         Returns: boolean
@@ -1132,9 +1376,12 @@ export type Database = {
         Returns: boolean
       }
       is_active_member: { Args: { _user_id: string }; Returns: boolean }
-      is_executive: { Args: never; Returns: boolean }
+      is_executive: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_own_creator: { Args: { _creator_id: string }; Returns: boolean }
-      materialize_task_executions: { Args: never; Returns: undefined }
+      materialize_task_executions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       move_task_execution: {
         Args: {
           _date?: string
@@ -1178,7 +1425,7 @@ export type Database = {
         Returns: number
       }
       push_reminder_candidates: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           assigned_at: string
           deadline: string
@@ -1191,7 +1438,10 @@ export type Database = {
       }
       remove_team_member: { Args: { _user_id: string }; Returns: boolean }
       reorder_task_executions: { Args: { _ids: string[] }; Returns: number }
-      resolve_creator_link: { Args: never; Returns: string }
+      resolve_creator_link: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       resolve_daily_log_blocker: { Args: { _id: string }; Returns: undefined }
       restore_task_executions: {
         Args: { _confirm_count: number; _ids: string[] }
@@ -1230,7 +1480,10 @@ export type Database = {
         Args: { _minutes: number; _task_id: string }
         Returns: undefined
       }
-      sync_my_portal_notifications: { Args: never; Returns: number }
+      sync_my_portal_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       task_agenda: { Args: { _date: string }; Returns: Json }
       task_execution_action: {
         Args: { _action: string; _body?: string; _id: string }

@@ -39,3 +39,5 @@
 - i18n: all UI text goes through `useI18n().t()` (`src/lib/i18n.tsx`), keyed by the English source string with Spanish in `src/lib/locales/es.ts`; preference in `profiles.locale` via `set_my_locale`/`get_my_locale` RPCs plus localStorage; creators with no saved choice default to Spanish. Why: one dictionary, no dependency, numbers/timezone never change with language.
 - Finance period cards use date-filtered rows; "Outstanding creator balance" is all-time (creator filter only) via the same `summarize()`. Why: owed balances must not depend on the selected period.
 - Creator portal finance = creator_portal_finance RPC only; payouts fixed by voiding, not deleting. Why: no raw-row exposure, traceable.
+
+- Multi-agency: every operational table carries workspace_id (VenusX = ...a001, Solstice = ...a002); membership per agency in workspace_members; cross-agency admin only via platform_admins. Why: one app, isolated agencies.
