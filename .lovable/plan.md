@@ -13,7 +13,7 @@
 
 1. Respaldo previo: exportar a CSV perfiles, membresías, roles, áreas y administradores globales.
 2. Una migración correctiva no destructiva: crear una función auxiliar segura `is_ws_member_of(profile, workspace)` y usarla en la regla de visibilidad de perfiles, en lugar de leer la tabla de membresías directamente. Los perfiles de otras agencias siguen ocultos.
-3. Acceso de venusxcontact a Solstice según tu respuesta a la pregunta.
+3. Dar a venusxcontact@gmail.com (misma cuenta, mismo ID) membresía activa y rol Executive en Solstice, sin tocar su acceso a VenusX. No recibe permiso global.
 4. Mostrar un mensaje de error visible cuando falla la carga de agencias, en lugar de ocultarlo.
 
 ## Verificación
