@@ -1,3 +1,4 @@
+import { useWorkspaces, VENUSX_WORKSPACE_ID } from "@/lib/workspace";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -103,6 +104,8 @@ export const Route = createFileRoute("/_authenticated/finance")({
 });
 
 function Finance() {
+  // Venuz is connected for VenusX only; other agencies never see its controls.
+  const ws = useWorkspaces();
   const { data: me } = useMe();
   const { t, fmtDate } = useI18n();
   const qc = useQueryClient();
@@ -201,7 +204,7 @@ function Finance() {
         subtitle={t("Every figure is computed from ledger entries below. Currencies are never combined.")}
         actions={<NewTxn creators={creators.data ?? []} ledger={txns.data ?? []} />}
       />
-      <VenuzPanel creators={creators.data ?? []} manual={(txns.data ?? []).filter((t) => t.source === "manual" && t.kind === "revenue" && !t.archived_at)} />
+      {ws.data?.current?.id === VENUSX_WORKSPACE_ID && <VenuzPanel creators={creators.data ?? []} manual={(txns.data ?? []).filter((t) => t.source === "manual" && t.kind === "revenue" && !t.archived_at)} />}
       <div className="mb-3 flex flex-wrap gap-2">
         {PERIODS.map(([p, label]) => (
           <Button

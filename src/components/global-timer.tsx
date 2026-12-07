@@ -9,7 +9,7 @@ export function GlobalTimer({ userId }: { userId: string }) {
   const btn = "rounded p-1 text-muted-foreground hover:text-gold";
   return (
     <div className="flex items-center gap-2 rounded-md border border-gold/30 bg-card px-2 py-1 text-xs" aria-label="Cronómetro">
-      <span className="text-muted-foreground">{clock}</span>
+      <span className="whitespace-nowrap text-muted-foreground">{clock}</span>
       <span className="font-mono text-sm font-semibold tabular-nums text-destructive">{fmt(elapsed(c, now))}</span>
       {c.startedAt != null ? (
         <button className={btn} aria-label="Pausar cronómetro" onClick={() => set(pause(c, Date.now()))}><Pause className="h-3.5 w-3.5" /></button>

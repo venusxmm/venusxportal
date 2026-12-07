@@ -13,7 +13,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between">
+    <div className="mb-6 grid grid-cols-1 items-start gap-3 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0">
         <h1 className="break-words text-2xl font-semibold uppercase md:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}

@@ -386,6 +386,13 @@
       "when": 1796602431168,
       "tag": "0054_fix_profile_visibility_and_contact_solstice",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796603000864,
+      "tag": "0055_qa_isolation_hardening",
+      "breakpoints": true
     }
   ]
 }

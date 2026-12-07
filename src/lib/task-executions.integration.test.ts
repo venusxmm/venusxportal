@@ -10,6 +10,13 @@ const guards = readFileSync(
   "drizzle/migrations/0025_task_execution_configuration_guards.sql",
   "utf8",
 );
+// Fixture dates are written for the week of 2026-10-25 (a Sunday); D() shifts them by whole weeks so the
+// same weekdays stay in the near future relative to the real Bogotá clock the SQL uses.
+const FIXTURE_SUNDAY = Date.UTC(2026, 9, 25);
+const bogotaToday = new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date()) + "T00:00:00Z");
+const SHIFT_DAYS = Math.max(0, Math.ceil((bogotaToday.getTime() - FIXTURE_SUNDAY) / 864e5 / 7) * 7);
+const shiftSql = (sql: string) => sql.replace(/2026-10-\d\d/g, (d) => D(d));
+const D = (iso: string) => new Date(Date.parse(iso + "T00:00:00Z") + SHIFT_DAYS * 864e5).toISOString().slice(0, 10);
 let db: PGlite;
 const exec = "00000000-0000-0000-0000-000000000001";
 const owner = "00000000-0000-0000-0000-000000000002";
@@ -20,7 +27,7 @@ async function as(user: string, sql: string, args: unknown[] = []) {
     `begin; select set_config('request.jwt.claim.sub','${user}',true); set local role authenticated`,
   );
   try {
-    const result = await db.query(sql, args);
+    const result = await db.query(shiftSql(sql), args);
     await db.exec("commit");
     return result;
   } catch (e) {
@@ -34,7 +41,7 @@ async function create(config: Record<string, unknown>) {
       title: "Isolated QA",
       description: "Original",
       owner_id: owner,
-      due_date: "2026-10-25",
+      due_date: D("2026-10-25"),
       due_time: "09:00",
       recurrence: "daily",
       weekdays: [],
@@ -53,7 +60,10 @@ async function execution(tid: string, date: string) {
   return row.id;
 }
 beforeAll(async () => {
-  db = new PGlite();
+  const raw = new PGlite(); const q = raw.query.bind(raw); const x = raw.exec.bind(raw);
+  raw.query = ((sql: string, a?: unknown[]) => q(shiftSql(sql), a)) as typeof raw.query;
+  raw.exec = ((sql: string) => x(shiftSql(sql))) as typeof raw.exec;
+  db = raw;
   await db.exec(`create role authenticated; create role anon; create role service_role; create schema auth;
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create type public.task_priority as enum('low','medium','high','critical'); create type public.task_status as enum('todo','in_progress','blocked','review','done');
@@ -90,12 +100,12 @@ afterAll(async () => {
 });
 describe("execution security and recurrence SQL", () => {
   it("skipping one date leaves neighbouring dates and the rule intact", async () => {
-    const tid = await create({ due_date: "2026-10-25" });
+    const tid = await create({ due_date: D("2026-10-25") });
     const eid = (
       await as(owner, "select task_future_action($1,'2026-10-26','request_skip') as id", [tid])
     ).rows[0] as { id: string };
     await as(exec, "select task_execution_action($1,'approve_skip')", [eid.id]);
-    for (const d of ["2026-10-27", "2026-10-28"]) {
+    for (const d of [D("2026-10-27"), D("2026-10-28")]) {
       const a = await as(owner, `select task_agenda('${d}') as agenda`);
       const mine = (a.rows[0] as { agenda: { task_id: string; scheduled_date: string; status: string }[] }).agenda.filter(
         (e) => e.task_id === tid && e.scheduled_date === d,
@@ -105,7 +115,7 @@ describe("execution security and recurrence SQL", () => {
     const skipped = await as(owner, "select task_agenda('2026-10-26') as agenda");
     expect(
       (skipped.rows[0] as { agenda: { task_id: string; status: string; scheduled_date: string }[] }).agenda.filter(
-        (e) => e.task_id === tid && e.scheduled_date === "2026-10-26",
+        (e) => e.task_id === tid && e.scheduled_date === D("2026-10-26"),
       ),
     ).toEqual([expect.objectContaining({ status: "skipped" })]);
     expect((await db.query("select recurrence_state from tasks where id=$1", [tid])).rows).toEqual([
@@ -121,8 +131,8 @@ describe("execution security and recurrence SQL", () => {
       (r.rows[0] as { agenda: { task_id: string; scheduled_date: string }[] }).agenda.some(
         (e) => e.task_id === tid && e.scheduled_date === d,
       );
-    expect(has(gone, "2026-10-29")).toBe(false);
-    expect(has(next, "2026-10-30")).toBe(true);
+    expect(has(gone, D("2026-10-29"))).toBe(false);
+    expect(has(next, D("2026-10-30"))).toBe(true);
   });
   it("rejects publishing when the owner is not the linked creator", async () => {
     await expect(create({ creator_id: other, visible_to_creator: true })).rejects.toThrow(
@@ -137,7 +147,7 @@ describe("execution security and recurrence SQL", () => {
     const priv = await create({ owner_id: creatorUser, creator_id: other });
     const r = await as(creatorUser, "select creator_portal_tasks('2026-10-25','2026-10-28') as t");
     const rows = (r.rows[0] as { t: { task_id: string; scheduled_date: string; recurrence: string }[] }).t;
-    expect(rows.some((e) => e.task_id === pub && e.scheduled_date === "2026-10-27" && e.recurrence === "daily")).toBe(true);
+    expect(rows.some((e) => e.task_id === pub && e.scheduled_date === D("2026-10-27") && e.recurrence === "daily")).toBe(true);
     expect(rows.some((e) => e.task_id === priv)).toBe(false);
     const o = await as(owner, "select creator_portal_tasks('2026-10-25','2026-10-28') as t");
     expect((o.rows[0] as { t: unknown[] }).t).toEqual([]);
@@ -146,13 +156,13 @@ describe("execution security and recurrence SQL", () => {
     const tid = await create({ recurrence: "once", due_time: "10:00" });
     await as(exec, "select save_task_configuration($1,$2::jsonb)", [
       tid,
-      JSON.stringify({ title: "Isolated QA", owner_id: owner, recurrence: "once", due_date: "2026-10-25", due_time: "15:00", apply_today: true }),
+      JSON.stringify({ title: "Isolated QA", owner_id: owner, recurrence: "once", due_date: D("2026-10-25"), due_time: "15:00", apply_today: true }),
     ]);
     const rows = await db.query(
       "select scheduled_date::text,due_time::text from task_executions where task_id=$1 and status<>'cancelled'",
       [tid],
     );
-    expect(rows.rows).toEqual([{ scheduled_date: "2026-10-25", due_time: "15:00:00" }]);
+    expect(rows.rows).toEqual([{ scheduled_date: D("2026-10-25"), due_time: "15:00:00" }]);
   });
   it("only executives change time blocks", async () => {
     await expect(
@@ -169,13 +179,13 @@ describe("execution security and recurrence SQL", () => {
       [tid],
     );
     expect(rows.rows).toEqual([
-      { occurrence_date: "2026-10-26", scheduled_date: "2026-10-27" },
-      { occurrence_date: "2026-10-27", scheduled_date: "2026-10-27" },
+      { occurrence_date: D("2026-10-26"), scheduled_date: D("2026-10-27") },
+      { occurrence_date: D("2026-10-27"), scheduled_date: D("2026-10-27") },
     ]);
     const agenda = await as(owner, "select task_agenda('2026-10-26') as agenda");
     expect(
       (agenda.rows[0] as { agenda: { task_id: string; scheduled_date: string }[] }).agenda.some(
-        (e) => e.task_id === tid && e.scheduled_date === "2026-10-26",
+        (e) => e.task_id === tid && e.scheduled_date === D("2026-10-26"),
       ),
     ).toBe(false);
   });
@@ -183,12 +193,12 @@ describe("execution security and recurrence SQL", () => {
     const r = await db.query(
       `select e.title,e.scheduled_date::text from task_executions e join tasks t on t.id=e.task_id where t.title='Existing preserved'`,
     );
-    expect(r.rows).toEqual([{ title: "Existing preserved", scheduled_date: "2026-10-24" }]);
+    expect(r.rows).toEqual([{ title: "Existing preserved", scheduled_date: D("2026-10-24") }]);
   });
   it.each(["employee", "creator", "partner"])(
     "restricts %s-style owner access and denies configuration edits",
     async () => {
-      const tid = await create({ recurrence: "once", due_date: "2026-10-24" });
+      const tid = await create({ recurrence: "once", due_date: D("2026-10-24") });
       expect((await as(owner, "select id from tasks where id=$1", [tid])).rows).toHaveLength(1);
       expect((await as(other, "select id from tasks where id=$1", [tid])).rows).toHaveLength(0);
       expect(
@@ -204,7 +214,7 @@ describe("execution security and recurrence SQL", () => {
   );
   it("unassigned executions are executive-only", async () => {
     const tid = await create({ owner_id: null, recurrence: "once" });
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     expect(
       (await as(owner, "select id from task_executions where id=$1", [eid])).rows,
     ).toHaveLength(0);
@@ -213,11 +223,11 @@ describe("execution security and recurrence SQL", () => {
     );
   });
   it("daily executions are independent and duplicate-safe", async () => {
-    const tid = await create({ due_date: "2026-10-24" });
+    const tid = await create({ due_date: D("2026-10-24") });
     await as(owner, "select task_agenda('2026-10-25')");
     await as(owner, "select task_agenda('2026-10-25')");
     // New recurring schedules begin today, not retroactively.
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     await as(owner, "select task_execution_action($1,'complete')", [eid]);
     expect(
       (await db.query("select count(*)::int as n from task_executions where task_id=$1", [tid]))
@@ -232,7 +242,7 @@ describe("execution security and recurrence SQL", () => {
   });
   it("preserves original completion and reopening events", async () => {
     const tid = await create({ recurrence: "once" });
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     await as(owner, "select task_execution_action($1,'complete')", [eid]);
     await as(owner, "select task_execution_action($1,'reopen')", [eid]);
     const r = await db.query(
@@ -252,7 +262,7 @@ describe("execution security and recurrence SQL", () => {
   it("requires executive skip approval and retains recurrence", async () => {
     const tid = await create({});
     await as(owner, "select task_agenda('2026-10-25')");
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     await as(owner, "select task_execution_action($1,'request_skip','Optional reason')", [eid]);
     await expect(
       as(owner, "select task_execution_action($1,'approve_skip')", [eid]),
@@ -277,7 +287,7 @@ describe("execution security and recurrence SQL", () => {
         description: "New instructions",
         owner_id: other,
         recurrence: "daily",
-        due_date: "2026-10-25",
+        due_date: D("2026-10-25"),
         recurrence_state: "paused",
       }),
     ]);
@@ -311,7 +321,7 @@ describe("execution security and recurrence SQL", () => {
         description: "New",
         owner_id: other,
         recurrence: "once",
-        due_date: "2026-10-25",
+        due_date: D("2026-10-25"),
       }),
     ]);
     const rows = await db.query(
@@ -323,7 +333,7 @@ describe("execution security and recurrence SQL", () => {
         title: "Future instructions",
         description: "New",
         owner_id: other,
-        scheduled_date: "2026-10-25",
+        scheduled_date: D("2026-10-25"),
         status: "todo",
       },
     ]);
@@ -331,7 +341,7 @@ describe("execution security and recurrence SQL", () => {
   it("rejects a skip request without stopping the next daily execution", async () => {
     const tid = await create({});
     await as(owner, "select task_agenda('2026-10-25')");
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     await as(owner, "select task_execution_action($1,'request_skip')", [eid]);
     await as(exec, "select task_execution_action($1,'reject_skip')", [eid]);
     expect(
@@ -340,13 +350,13 @@ describe("execution security and recurrence SQL", () => {
     const next = await as(owner, "select task_agenda('2026-10-26') as agenda");
     expect(
       (next.rows[0] as { agenda: { task_id: string; scheduled_date: string }[] }).agenda.some(
-        (e) => e.task_id === tid && e.scheduled_date === "2026-10-26",
+        (e) => e.task_id === tid && e.scheduled_date === D("2026-10-26"),
       ),
     ).toBe(true);
   });
   it("comments and execution updates cannot cross owner boundaries", async () => {
     const tid = await create({ recurrence: "once" });
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     await expect(
       as(other, "select task_execution_action($1,'comment','Intrusion')", [eid]),
     ).rejects.toThrow("Not authorized");
@@ -365,7 +375,7 @@ describe("execution security and recurrence SQL", () => {
     const r = await as(
       exec,
       "select save_task_configuration('00000000-0000-0000-0000-000000000000',$1::jsonb) as id",
-      [JSON.stringify({ title: "UI new task", recurrence: "once", due_date: "2026-10-25" })],
+      [JSON.stringify({ title: "UI new task", recurrence: "once", due_date: D("2026-10-25") })],
     );
     expect((r.rows[0] as { id: string }).id).toMatch(/^[a-f0-9-]{36}$/);
   });
@@ -380,7 +390,7 @@ describe("execution security and recurrence SQL", () => {
     const agenda = await as(owner, "select task_agenda('2026-10-26') as agenda");
     expect(
       (agenda.rows[0] as { agenda: { task_id: string; scheduled_date: string }[] }).agenda.filter(
-        (e) => e.task_id === tid && e.scheduled_date === "2026-10-26",
+        (e) => e.task_id === tid && e.scheduled_date === D("2026-10-26"),
       ),
     ).toHaveLength(1);
     await as(exec, "select task_execution_action($1,'approve_skip')", [eid]);
@@ -397,7 +407,7 @@ describe("execution security and recurrence SQL", () => {
       owner_id: creatorUser,
       visible_to_creator: true,
     });
-    const eid = await execution(published, "2026-10-25");
+    const eid = await execution(published, D("2026-10-25"));
     expect(
       (await as(creatorUser, "select id from task_executions where id=$1", [eid])).rows,
     ).toHaveLength(1);
@@ -430,8 +440,8 @@ describe("execution security and recurrence SQL", () => {
       ).rows,
     ).toEqual([
       {
-        scheduled_date: "2026-10-26",
-        occurrence_date: "2026-10-26",
+        scheduled_date: D("2026-10-26"),
+        occurrence_date: D("2026-10-26"),
         due_time: "18:05:00",
         description: "Original",
       },
@@ -459,7 +469,7 @@ describe("execution security and recurrence SQL", () => {
   it("blocks collisions and completed execution moves", async () => {
     const a = await create({ recurrence: "once", due_time: "23:01" });
     const b = await create({ recurrence: "once", due_time: "23:02" });
-    const eid = await execution(b, "2026-10-25");
+    const eid = await execution(b, D("2026-10-25"));
     await expect(
       as(exec, "select move_task_execution($1,$2,'2026-10-25','23:01')", [eid, b]),
     ).rejects.toThrow("Time already occupied");
@@ -473,8 +483,8 @@ describe("execution security and recurrence SQL", () => {
     const a = await create({}),
       b = await create({});
     await as(owner, "select task_agenda('2026-10-25')");
-    const ea = await execution(a, "2026-10-25"),
-      eb = await execution(b, "2026-10-25");
+    const ea = await execution(a, D("2026-10-25")),
+      eb = await execution(b, D("2026-10-25"));
     await as(owner, "select task_execution_action($1,'comment','Keep history')", [ea]);
     await as(owner, "select task_execution_action($1,'complete')", [ea]);
     await expect(as(exec, "select archive_task_executions($1,1,true)", [[ea, eb]])).rejects.toThrow(
@@ -499,7 +509,7 @@ describe("execution security and recurrence SQL", () => {
     const future = await as(owner, "select task_agenda('2026-10-26') as agenda");
     expect(
       (future.rows[0] as { agenda: { task_id: string; scheduled_date: string }[] }).agenda.some(
-        (e) => e.task_id === a && e.scheduled_date === "2026-10-26",
+        (e) => e.task_id === a && e.scheduled_date === D("2026-10-26"),
       ),
     ).toBe(true);
     const today = await as(owner, "select task_agenda('2026-10-25') as agenda");
@@ -517,7 +527,7 @@ describe("execution security and recurrence SQL", () => {
   });
   it("allows owner single archival but rejects cross-owner archival", async () => {
     const tid = await create({ recurrence: "once" });
-    const eid = await execution(tid, "2026-10-25");
+    const eid = await execution(tid, D("2026-10-25"));
     await expect(as(other, "select archive_task_executions($1,1,false)", [[eid]])).rejects.toThrow(
       "Not authorized",
     );
@@ -547,16 +557,16 @@ describe("trash lifecycle", () => {
     ).a;
   it("published series disappears from portal and agenda when trashed, and returns on restore without duplicates", async () => {
     const tid = await create({ owner_id: creatorUser, creator_id: other, visible_to_creator: true });
-    expect((await portal("2026-10-25", "2026-10-28")).some((e) => e.task_id === tid)).toBe(true);
+    expect((await portal(D("2026-10-25"), D("2026-10-28"))).some((e) => e.task_id === tid)).toBe(true);
     await as(exec, "select trash_task_series($1)", [tid]);
-    expect((await portal("2026-10-25", "2026-10-28")).some((e) => e.task_id === tid)).toBe(false);
-    expect((await agenda(exec, "2026-10-27")).some((e) => e.task_id === tid)).toBe(false);
+    expect((await portal(D("2026-10-25"), D("2026-10-28"))).some((e) => e.task_id === tid)).toBe(false);
+    expect((await agenda(exec, D("2026-10-27"))).some((e) => e.task_id === tid)).toBe(false);
     await as(exec, "select restore_task_series($1)", [tid]);
-    await agenda(exec, "2026-10-27");
-    const rows = (await portal("2026-10-25", "2026-10-28")).filter((e) => e.task_id === tid);
+    await agenda(exec, D("2026-10-27"));
+    const rows = (await portal(D("2026-10-25"), D("2026-10-28"))).filter((e) => e.task_id === tid);
     const dates = rows.map((r) => r.scheduled_date);
     expect(dates.length).toBe(new Set(dates).size);
-    expect(dates).toContain("2026-10-27");
+    expect(dates).toContain(D("2026-10-27"));
   });
   it("trashing one occurrence keeps other dates; restoring it brings back only that date", async () => {
     const tid = await create({});

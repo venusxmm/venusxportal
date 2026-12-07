@@ -17,7 +17,17 @@ export const Route = createFileRoute("/api/public/jobs/push-reminders")({
         const now = Date.now();
         let pushed = 0;
         const subsCache = new Map<string, { id: string; endpoint: string; p256dh: string; auth: string }[]>();
+        // Each reminder is stored in the agency that owns the task, never the service-role default.
+        const ids = [...new Set((rows ?? []).map((r) => r.execution_id))];
+        const wsOf = new Map<string, string>();
+        if (ids.length) {
+          const { data: ex, error: exErr } = await supabaseAdmin.from("task_executions").select("id,workspace_id").in("id", ids);
+          if (exErr) return Response.json({ error: exErr.message }, { status: 500 });
+          for (const e of ex ?? []) wsOf.set(e.id, e.workspace_id);
+        }
         for (const r of rows ?? []) {
+          const workspace_id = wsOf.get(r.execution_id);
+          if (!workspace_id) continue;
           const deadline = new Date(r.deadline);
           const due = computeReminders(new Date(r.assigned_at), deadline, r.quiet_start, r.quiet_end).filter(
             (x) => x.at.getTime() <= now,
@@ -28,7 +38,7 @@ export const Route = createFileRoute("/api/public/jobs/push-reminders")({
           // Earlier reminders that were missed are recorded silently so they never fire late.
           const silent = due.slice(0, -1).map((x) => ({
             user_id: r.user_id, title: reminderText(x.n, r.title, deadline).title, body: r.title,
-            link: `/portal#task-${r.execution_id}`, dedupe_key: keyFor(x.n), read_at: new Date().toISOString(),
+            link: `/portal#task-${r.execution_id}`, workspace_id, dedupe_key: keyFor(x.n), read_at: new Date().toISOString(),
           }));
           if (silent.length) await supabaseAdmin.from("notifications").upsert(silent, { onConflict: "dedupe_key", ignoreDuplicates: true });
           if (now - latest.at.getTime() > LOOKBACK) continue;
@@ -36,7 +46,7 @@ export const Route = createFileRoute("/api/public/jobs/push-reminders")({
           const link = `/portal#task-${r.execution_id}`;
           const { data: ins } = await supabaseAdmin
             .from("notifications")
-            .upsert([{ user_id: r.user_id, title: text.title, body: text.body, link, dedupe_key: keyFor(latest.n) }], { onConflict: "dedupe_key", ignoreDuplicates: true })
+            .upsert([{ user_id: r.user_id, title: text.title, body: text.body, link, workspace_id, dedupe_key: keyFor(latest.n) }], { onConflict: "dedupe_key", ignoreDuplicates: true })
             .select("id");
           if (!ins?.length) continue; // already sent
           if (!subsCache.has(r.user_id)) {

@@ -234,11 +234,11 @@ function Shell() {
           <button onClick={() => setOpen(true)} aria-label={t("Open menu")}>
             <Menu className="h-5 w-5" />
           </button>
-          <span className="truncate text-lg font-bold uppercase tracking-[0.3em] text-gold-gradient">
+          <span className="min-w-0 truncate text-lg font-bold uppercase tracking-[0.15em] text-gold-gradient">
             {brand.short}
           </span>
           {staff && (
-            <div className="ml-auto">
+            <div className="ml-auto shrink-0">
               <GlobalTimer key={focusKeyId} userId={focusKeyId} />
             </div>
           )}
