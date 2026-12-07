@@ -103,6 +103,13 @@ function Shell() {
   const list = ws.data?.workspaces ?? [];
   if (list.length > 1 && !chosen_ws)
     return <WorkspacePicker workspaces={list} onPick={pickWorkspace} busy={switching} />;
+  if (ws.error)
+    return (
+      <EmptyState
+        title={t("Agencies could not be loaded")}
+        body={ws.error instanceof Error ? ws.error.message : String(ws.error)}
+      />
+    );
   if (error)
     return (
       <EmptyState

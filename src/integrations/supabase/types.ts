@@ -1466,6 +1466,10 @@ export type Database = {
         Args: { _user_id: string; _ws: string }
         Returns: boolean
       }
+      is_ws_member_of: {
+        Args: { _user_id: string; _ws: string }
+        Returns: boolean
+      }
       materialize_task_executions: {
         Args: Record<PropertyKey, never>
         Returns: undefined

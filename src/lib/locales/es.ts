@@ -171,6 +171,7 @@ export const es: Record<string, string> = {
   "No Venuz accounts available for this key.": "No hay cuentas de Venuz para esta clave.",
   "Not linked": "Sin vincular",
   "Account access could not be resolved": "No se pudo verificar el acceso a la cuenta",
+  "Agencies could not be loaded": "No se pudieron cargar las agencias",
   "If the issue continues, ask an Executive to review your account and Creator invitation.": "Si el problema continúa, pide a un Ejecutivo que revise tu cuenta e invitación.",
   "Not available yet": "Aún no disponible",
   "Soon": "Pronto",
