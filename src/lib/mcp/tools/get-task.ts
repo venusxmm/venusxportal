@@ -1,16 +1,16 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { fail, ok, supabaseForUser } from "../supabase";
+import { fail, ok, supabaseForUser, workspaceField, wsClient } from "../supabase";
 import { agenda, dateSchema, toExecutionJson } from "../tasks";
 
 export default defineTool({
   name: "get_task",
   title: "Get task",
   description: "A task's configuration, its execution on a date (default today) and its comments.",
-  inputSchema: { task_id: z.string().uuid(), date: dateSchema.optional() },
+  inputSchema: { ...workspaceField, task_id: z.string().uuid(), date: dateSchema.optional() },
   annotations: { readOnlyHint: true },
-  handler: async ({ task_id, date }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, task_id, date }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const { data: task, error } = await sb
       .from("tasks")
       .select("id, title, description, priority, due_date, due_time, owner_id, creator_id, recurrence, weekdays, recurrence_state, visible_to_creator, estimated_minutes, trashed_at")

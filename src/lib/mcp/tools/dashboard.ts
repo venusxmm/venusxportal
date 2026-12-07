@@ -1,7 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { agencyDate } from "@/lib/task-executions";
 import { summarize } from "@/lib/finance";
-import { ok, supabaseForUser } from "../supabase";
+import { ok, supabaseForUser, workspaceField, wsClient } from "../supabase";
 import { z } from "zod";
 import { agenda, dateSchema, toExecutionJson } from "../tasks";
 
@@ -10,10 +10,10 @@ export default defineTool({
   title: "Dashboard summary",
   description:
     "Task counts for a day plus Finance figures matching the Finance page (when your role allows): month totals (revenue = net after OnlyFans fees incl. pending, creator/agency shares, expenses, agency net profit, pending, gross/fees) and all-time outstanding creator balance.",
-  inputSchema: { date: dateSchema.optional(), creator_id: z.string().uuid().optional().describe("Limit finance to one creator") },
+  inputSchema: { ...workspaceField, date: dateSchema.optional(), creator_id: z.string().uuid().optional().describe("Limit finance to one creator") },
   annotations: { readOnlyHint: true },
-  handler: async ({ date, creator_id }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, date, creator_id }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const day = date ?? agencyDate();
     const rows = (await agenda(sb, day)).map(toExecutionJson);
     const open = rows.filter((r) => !["done", "skipped", "cancelled"].includes(r.status));

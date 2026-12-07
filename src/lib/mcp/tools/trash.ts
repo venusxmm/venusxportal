@@ -1,6 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { fail, ok, supabaseForUser } from "../supabase";
+import { fail, ok, supabaseForUser, workspaceField, wsClient } from "../supabase";
 import { agenda, dateSchema } from "../tasks";
 
 // All rules (executive/owner, counts, confirmations) are enforced by the same RPCs the Tasks screen uses.
@@ -17,15 +17,15 @@ export const trashTask = defineTool({
   name: "trash_task",
   title: "Move task to Trash",
   description: "Soft-delete one dated occurrence (scope=occurrence) or the whole task/series (scope=series). Reversible via restore_task. Requires confirm=true.",
-  inputSchema: {
+  inputSchema: { ...workspaceField,
     task_id: z.string().uuid(),
     scope: z.enum(["occurrence", "series"]),
     date: dateSchema.optional().describe("Required for scope=occurrence"),
     confirm: z.literal(true).describe("Must be true to confirm"),
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
-  handler: async ({ task_id, scope, date }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, task_id, scope, date }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     if (scope === "series") {
       const { data, error } = await sb.rpc("trash_task_series", { _task_id: task_id });
       if (error) fail(error.message);
@@ -43,10 +43,10 @@ export const listTrash = defineTool({
   name: "list_trash",
   title: "List Trash",
   description: "List task occurrences and series currently in Trash that you can see.",
-  inputSchema: {},
+  inputSchema: { ...workspaceField },
   annotations: { readOnlyHint: true },
-  handler: async (_a, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const [ex, se] = await Promise.all([
       sb.from("task_executions").select("id,task_id,title,scheduled_date,due_time,archived_at")
         .not("archived_at", "is", null).is("purged_at", null).order("archived_at", { ascending: false }).limit(200),
@@ -65,10 +65,10 @@ export const restoreTask = defineTool({
   name: "restore_task",
   title: "Restore task from Trash",
   description: "Restore a trashed occurrence (execution_id) or a trashed series (task_id).",
-  inputSchema: { execution_id: z.string().uuid().optional(), task_id: z.string().uuid().optional() },
+  inputSchema: { ...workspaceField, execution_id: z.string().uuid().optional(), task_id: z.string().uuid().optional() },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-  handler: async ({ execution_id, task_id }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, execution_id, task_id }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     if (!execution_id && !task_id) fail("Provide execution_id or task_id");
     const { data, error } = execution_id
       ? await sb.rpc("restore_task_executions", { _ids: [execution_id], _confirm_count: 1 })
@@ -82,10 +82,10 @@ export const reorderTasks = defineTool({
   name: "reorder_tasks",
   title: "Reorder tasks",
   description: "Set the manual order of tasks on one date. Pass task_ids top-to-bottom; order is independent of time.",
-  inputSchema: { date: dateSchema, task_ids: z.array(z.string().uuid()).min(1).max(200) },
+  inputSchema: { ...workspaceField, date: dateSchema, task_ids: z.array(z.string().uuid()).min(1).max(200) },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-  handler: async ({ date, task_ids }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, date, task_ids }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const ids: string[] = [];
     for (const t of task_ids) ids.push(await executionId(sb, t, date));
     const { error } = await sb.rpc("reorder_task_executions", { _ids: ids });
@@ -98,15 +98,15 @@ export const placeTask = defineTool({
   name: "place_task",
   title: "Move task to block / position",
   description: "Place one task occurrence (task_id + date) in a time block (name or id), before another task or at the end. Never changes its time or date.",
-  inputSchema: {
+  inputSchema: { ...workspaceField,
     task_id: z.string().uuid(),
     date: dateSchema,
     block: z.string().min(1).describe("Block name (e.g. Morning) or block id."),
     before_task_id: z.string().uuid().optional().describe("Place above this task; omit to place last."),
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-  handler: async ({ task_id, date, block, before_task_id }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, task_id, date, block, before_task_id }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const { data: blocks, error: be } = await sb.from("task_time_blocks").select("id,label");
     if (be) fail(be.message);
     const b = (blocks ?? []).find((x) => x.id === block || x.label.toLowerCase() === block.toLowerCase());

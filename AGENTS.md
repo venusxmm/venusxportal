@@ -40,4 +40,4 @@
 - Finance period cards use date-filtered rows; "Outstanding creator balance" is all-time (creator filter only) via the same `summarize()`. Why: owed balances must not depend on the selected period.
 - Creator portal finance = creator_portal_finance RPC only; payouts fixed by voiding, not deleting. Why: no raw-row exposure, traceable.
 
-- Agencies: tables carry workspace_id; members in workspace_members; cross-agency admin via platform_admins. Why: isolation.
+- Agencies: tables carry workspace_id; members in workspace_members; cross-agency admin via platform_admins. MCP tools take optional `workspace` (default venusx), membership checked first. Why: isolation.

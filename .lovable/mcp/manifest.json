@@ -26,6 +26,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "date": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -52,6 +60,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "limit": {
               "type": "integer",
               "minimum": 1,
@@ -73,6 +89,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "date": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -107,6 +131,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "task_id": {
               "type": "string",
               "format": "uuid"
@@ -136,6 +168,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "title": {
               "type": "string",
               "minLength": 1,
@@ -255,6 +295,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "task_id": {
               "type": "string",
               "format": "uuid"
@@ -378,6 +426,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "task_id": {
               "type": "string",
               "format": "uuid"
@@ -409,6 +465,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "task_id": {
               "type": "string",
               "format": "uuid"
@@ -440,6 +504,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "task_id": {
               "type": "string",
               "format": "uuid"
@@ -480,10 +552,19 @@
           "readOnlyHint": true
         },
         "inputSchema": {
-          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
-          "properties": {},
-          "additionalProperties": false
+          "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
         },
         "outputSchema": null
       },
@@ -499,6 +580,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "execution_id": {
               "type": "string",
               "format": "uuid"
@@ -525,6 +614,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "date": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -561,6 +658,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "task_id": {
               "type": "string",
               "format": "uuid"
@@ -603,6 +708,14 @@
         "inputSchema": {
           "type": "object",
           "properties": {
+            "workspace": {
+              "type": "string",
+              "enum": [
+                "venusx",
+                "solstice"
+              ],
+              "description": "Agency to act in: venusx (default) or solstice."
+            },
             "date": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -615,6 +728,23 @@
           },
           "additionalProperties": false,
           "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_workspaces",
+        "title": "List agencies",
+        "description": "List the agencies (venusx, solstice) the signed-in user can act in. Pass the slug as `workspace` to other tools.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
         },
         "outputSchema": null
       }

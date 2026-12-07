@@ -1,16 +1,16 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { fail, ok, supabaseForUser } from "../supabase";
+import { fail, ok, supabaseForUser, workspaceField, wsClient } from "../supabase";
 import { saveConfig, setEstimate, taskFields } from "../tasks";
 
 export default defineTool({
   name: "update_task",
   title: "Update task",
   description: "Edit a task's configuration; only given fields change (Executives only, enforced by the portal).",
-  inputSchema: { task_id: z.string().uuid(), ...taskFields },
+  inputSchema: { ...workspaceField, task_id: z.string().uuid(), ...taskFields },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-  handler: async ({ task_id, ...a }, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, task_id, ...a }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const { data: t, error } = await sb.from("tasks").select("*").eq("id", task_id).is("trashed_at", null).maybeSingle();
     if (error) fail(error.message);
     if (!t) fail("Task not found or not visible to you.");

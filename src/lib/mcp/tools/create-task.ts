@@ -1,17 +1,17 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { agencyDate } from "@/lib/task-executions";
-import { ok, supabaseForUser } from "../supabase";
+import { ok, supabaseForUser, workspaceField, wsClient } from "../supabase";
 import { saveConfig, setEstimate, taskFields } from "../tasks";
 
 export default defineTool({
   name: "create_task",
   title: "Create task",
   description: "Create a task (Executives only, enforced by the portal).",
-  inputSchema: { ...taskFields, title: z.string().min(1).max(200) },
+  inputSchema: { ...workspaceField, ...taskFields, title: z.string().min(1).max(200) },
   annotations: { readOnlyHint: false, destructiveHint: false },
-  handler: async (a, ctx) => {
-    const sb = supabaseForUser(ctx);
+  handler: async ({ workspace, ...a }, ctx) => {
+    const sb = (await wsClient(ctx, workspace));
     const id = await saveConfig(sb, null, {
       title: a.title,
       description: a.description ?? "",
